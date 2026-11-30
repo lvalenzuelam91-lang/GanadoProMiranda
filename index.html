@@ -560,6 +560,10 @@
                     <div>
                         <h4 class="font-bold text-sm text-red-900">No se encontró una fórmula factible</h4>
                         <p id="solver-error-msg" class="text-sm text-red-700 mt-1"></p>
+                        <button type="button" id="btn-diagnose-error" class="mt-3 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow-sm transition-colors">
+    <i data-lucide="stethoscope" class="w-4 h-4"></i>
+    <span>Abrir Diagnóstico de Fórmula</span>
+</button>
                     </div>
                 </div>
             </div>
@@ -582,6 +586,10 @@
                     </div>
 
                     <div class="flex items-center gap-2 no-print">
+                        <button type="button" id="btn-diagnose-ok" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-colors shadow-sm">
+    <i data-lucide="stethoscope" class="w-4 h-4"></i>
+    <span>Diagnóstico de Fórmula</span>
+</button>
                         <button id="btn-save-diet-history" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition-colors shadow-sm">
                             <i data-lucide="bookmark-plus" class="w-4 h-4"></i>
                             Guardar dieta en historial
@@ -1539,6 +1547,43 @@
         </div>
     </div>
 
+    <!-- MODAL: DIAGNÓSTICO TÉCNICO DE FÓRMULA -->
+<div id="modal-diagnosis" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[88vh]">
+        <div id="diag-modal-header" class="px-6 py-4 bg-forest-900 text-white flex items-center justify-between shrink-0">
+            <div class="flex items-center gap-2.5">
+                <i data-lucide="stethoscope" class="w-5 h-5 text-forest-100"></i>
+                <div>
+                    <h3 id="diag-modal-title" class="font-bold text-base">Diagnóstico Técnico de Fórmula</h3>
+                    <p id="diag-modal-sub" class="text-xs text-forest-100/80"></p>
+                </div>
+            </div>
+            <button type="button" id="btn-close-diag" class="p-1 rounded-lg hover:bg-white/10 transition-colors">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+        <div id="diag-modal-body" class="p-6 space-y-4 overflow-y-auto text-sm text-slate-700">
+            <!-- Generado dinámicamente por JS -->
+        </div>
+        <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end shrink-0">
+            <button type="button" id="btn-close-diag-2" class="px-4 py-2 rounded-xl bg-forest-900 hover:bg-forest-800 text-white text-xs font-bold">
+                Entendido
+            </button>
+        </div>
+    </div>
+</div>
+
+
+Paso 3: Agregar el Motor de Diagnóstico (JavaScript)
+
+3A. Pegar las funciones del motor
+
+Pega este código dentro de tu <script> principal, justo después de la función solveDietLP():
+
+// -------------------------------------------------------------------
+// MOTOR DE DIAGNÓSTICO DE FÓRMULA (FACTIBLE E INFACTIBLE)
+// -------------------------------------------------------------------
+
     <!-- Toast Notification -->
     <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none no-print">
         <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-sm font-medium">
@@ -2384,6 +2429,252 @@
         // 4. ALGORITMO SIMPLEX DE DOS FASES (PROGRAMACIÓN LINEAL EN JS PURO)
         // -------------------------------------------------------------------
         function solveDietLP() {
+            // -------------------------------------------------------------------
+// MOTOR DE DIAGNÓSTICO DE FÓRMULA (FACTIBLE E INFACTIBLE)
+// -------------------------------------------------------------------
+function runFormulaDiagnosis(isFeasible) {
+    const profile = getFormulatorProfile();
+    const rules = computeEngordaRules(profile);
+    const selected = ingredients.filter(i => i.selected);
+    const isLechero = profile.proposito === 'lechero';
+    const reqPC = parseFloat(document.getElementById('req-pc').value) || 14.0;
+    const reqEN = parseFloat(document.getElementById('req-en').value) || 1.25;
+    const reqFDN = parseFloat(document.getElementById('req-fdn').value) || 12.0;
+
+    const header = document.getElementById('diag-modal-header');
+    const title = document.getElementById('diag-modal-title');
+    const sub = document.getElementById('diag-modal-sub');
+    const body = document.getElementById('diag-modal-body');
+
+    sub.textContent = `${LABELS_ETAPA[profile.proposito]} • ${LABELS_SEXO[profile.sexo]} • ${LABELS_RAZA[profile.raza]} • ${profile.peso} kg (${profile.edad} meses)`;
+
+    if (!isFeasible) {
+        header.className = 'px-6 py-4 bg-red-700 text-white flex items-center justify-between shrink-0';
+        title.textContent = 'Diagnóstico: Fórmula Infactible';
+        body.innerHTML = buildInfeasibleDiagnosisHTML(profile, rules, selected, isLechero, reqPC, reqEN, reqFDN);
+    } else {
+        header.className = 'px-6 py-4 bg-forest-900 text-white flex items-center justify-between shrink-0';
+        title.textContent = 'Diagnóstico Técnico y Recomendaciones';
+        body.innerHTML = buildFeasibleDiagnosisHTML(profile, rules, selected, lastSolution, isLechero);
+    }
+
+    document.getElementById('modal-diagnosis').classList.remove('hidden');
+    if (typeof lucide !== 'undefined') lucide.createIcons();
+}
+
+// Calcula el techo real de ENg o PC usando el propio Simplex (maximizando = minimizando -c)
+function computeExactNutrientCeiling(selected, isLechero, targetNutrient, reqPC, reqEN, reqFDN) {
+    const n = selected.length;
+    const constraints = [{ coeffs: Array(n).fill(1), type: '=', rhs: 1 }];
+
+    if (targetNutrient !== 'pc') {
+        constraints.push({ coeffs: selected.map(i => i.pc), type: '>=', rhs: reqPC });
+    }
+    if (targetNutrient !== 'en') {
+        constraints.push({ coeffs: selected.map(i => isLechero ? i.enm * 0.96 : i.eng), type: '>=', rhs: reqEN });
+    }
+    if (targetNutrient !== 'fdn') {
+        constraints.push({ coeffs: selected.map(i => i.categoria === 'Forraje' ? i.fdn : 0), type: '>=', rhs: reqFDN });
+    }
+
+    for (let i = 0; i < n; i++) {
+        const mn = (parseFloat(selected[i].min) || 0) / 100;
+        const mx = (parseFloat(selected[i].max) || 100) / 100;
+        if (Math.abs(mx - mn) < 1e-7 && mn > 0) {
+            const c = Array(n).fill(0); c[i] = 1;
+            constraints.push({ coeffs: c, type: '=', rhs: mn });
+        } else {
+            if (mn > 0) { const c = Array(n).fill(0); c[i] = 1; constraints.push({ coeffs: c, type: '>=', rhs: mn }); }
+            if (mx < 1) { const c = Array(n).fill(0); c[i] = 1; constraints.push({ coeffs: c, type: '<=', rhs: mx }); }
+        }
+    }
+
+    const negObjective = selected.map(i => {
+        if (targetNutrient === 'en') return -(isLechero ? i.enm * 0.96 : i.eng);
+        if (targetNutrient === 'pc') return -i.pc;
+        return -(i.categoria === 'Forraje' ? i.fdn : 0);
+    });
+
+    const res = twoPhaseSimplex(negObjective, constraints, n);
+    if (!res.feasible) return null;
+
+    let maxVal = 0;
+    for (let i = 0; i < n; i++) {
+        maxVal += res.x[i] * (-negObjective[i]);
+    }
+    return maxVal;
+}
+
+function buildInfeasibleDiagnosisHTML(profile, rules, selected, isLechero, reqPC, reqEN, reqFDN) {
+    const enLabel = isLechero ? 'ENl' : 'ENg';
+    const maxEN = computeExactNutrientCeiling(selected, isLechero, 'en', reqPC, reqEN, reqFDN);
+    const maxPC = computeExactNutrientCeiling(selected, isLechero, 'pc', reqPC, reqEN, reqFDN);
+    const maxFDN = computeExactNutrientCeiling(selected, isLechero, 'fdn', reqPC, reqEN, reqFDN);
+
+    const hasFat = selected.some(i => i.eng >= 3.5);
+    const fixedMins = selected.filter(i => (parseFloat(i.min) || 0) > 0);
+    const soluciones = [];
+    let causaPrincipal = '';
+
+    if (maxEN !== null && maxEN < reqEN - 0.001) {
+        const brecha = (reqEN - maxEN).toFixed(3);
+        causaPrincipal = `Con tus insumos y límites actuales, el <strong>techo matemático máximo de ${enLabel}</strong> cumpliendo ${reqPC.toFixed(1)}% PC y ${reqFDN.toFixed(1)}% FDNf es <strong>${maxEN.toFixed(3)} Mcal/kg</strong>. Te faltan <strong>${brecha} Mcal/kg</strong> para llegar a ${reqEN.toFixed(2)} Mcal/kg.`;
+        soluciones.push(`Bajar <strong>${enLabel}</strong> a <strong>${(Math.floor(maxEN * 100) / 100).toFixed(2)} Mcal/kg</strong> (sigue dentro del rango sugerido: ${rules.en.min.toFixed(2)}–${rules.en.max.toFixed(2)}).`);
+        if (reqFDN > rules.fdn.min + 0.5) {
+            soluciones.push(`Reducir <strong>FDN de Forraje</strong> de ${reqFDN.toFixed(1)}% a <strong>${Math.max(rules.fdn.min, reqFDN - 1.0).toFixed(1)}%</strong> para liberar espacio a granos energéticos.`);
+        }
+        if (!hasFat) {
+            soluciones.push(`Agregar una fuente de <strong>Grasa / Sebo / Aceite vegetal</strong> (ENg ≈ 4.60 Mcal/kg, Máx 3%) en la Base de Datos de Insumos.`);
+        }
+    } else if (maxPC !== null && maxPC < reqPC - 0.05) {
+        causaPrincipal = `El <strong>techo máximo de Proteína Cruda</strong> con tus insumos actuales es <strong>${maxPC.toFixed(2)}%</strong>, por debajo del ${reqPC.toFixed(1)}% solicitado.`;
+        soluciones.push(`Aumentar el tope máximo de <strong>Pasta de soya / Canola</strong> o habilitar <strong>Urea</strong> (hasta 1.0%).`);
+        soluciones.push(`Ajustar % PC a <strong>${Math.max(rules.pc.min, maxPC - 0.1).toFixed(1)}%</strong>.`);
+    } else if (maxFDN !== null && maxFDN < reqFDN - 0.1) {
+        causaPrincipal = `La <strong>FDN de forraje máxima alcanzable</strong> es <strong>${maxFDN.toFixed(1)}%</strong>, menor al ${reqFDN.toFixed(1)}% solicitado.`;
+        soluciones.push(`Activar o subir el límite máximo de <strong>Rastrojo (70% FDN)</strong> o <strong>Heno de alfalfa (44% FDN)</strong>.`);
+    } else {
+        causaPrincipal = `Hay un cruce simultáneo entre dos o más restricciones (energía, proteína, forraje y topes mínimos/máximos).`;
+        soluciones.push(`Revisa que ningún insumo tenga Mín % muy alto o Máx % muy restrictivo y prueba relajar ligeramente el requerimiento más exigente.`);
+    }
+
+    if (fixedMins.length > 0) {
+        const minsTxt = fixedMins.map(i => `${i.nombre} (Mín ${i.min}%)`).join(', ');
+        soluciones.push(`Revisar mínimos fijos que restan espacio a nutrientes clave: <em>${minsTxt}</em>.`);
+    }
+
+    return `
+        <div class="p-4 rounded-xl bg-red-50 border border-red-200 space-y-1.5">
+            <h4 class="font-bold text-red-900">1. Causa Exacta Detectada</h4>
+            <p class="text-xs sm:text-sm text-red-800 leading-relaxed">${causaPrincipal}</p>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5 text-center">
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <span class="block text-[11px] text-slate-500">Techo ${enLabel}</span>
+                <span class="font-extrabold text-slate-900">${maxEN !== null ? maxEN.toFixed(3) : 'N/A'}</span>
+                <span class="block text-[10px] text-slate-500">Pedido: ${reqEN.toFixed(2)}</span>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <span class="block text-[11px] text-slate-500">Techo PC %</span>
+                <span class="font-extrabold text-slate-900">${maxPC !== null ? maxPC.toFixed(1) + '%' : 'N/A'}</span>
+                <span class="block text-[10px] text-slate-500">Pedido: ${reqPC.toFixed(1)}%</span>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <span class="block text-[11px] text-slate-500">Techo FDNf %</span>
+                <span class="font-extrabold text-slate-900">${maxFDN !== null ? maxFDN.toFixed(1) + '%' : 'N/A'}</span>
+                <span class="block text-[10px] text-slate-500">Pedido: ${reqFDN.toFixed(1)}%</span>
+            </div>
+        </div>
+
+        <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 space-y-2">
+            <h4 class="font-bold text-emerald-950">2. Soluciones Recomendadas</h4>
+            <ul class="list-disc pl-5 space-y-1.5 text-xs sm:text-sm text-emerald-900">
+                ${soluciones.map(s => `<li>${s}</li>`).join('')}
+            </ul>
+        </div>
+    `;
+}
+
+function buildFeasibleDiagnosisHTML(profile, rules, selected, sol, isLechero) {
+    const srw = rules.srw;
+    const gdp = Math.max(0.2, parseFloat(document.getElementById('animal-gdp').value) || rules.gdp.opt);
+    const peso = profile.peso;
+
+    // 1. Recomendación de tiempo y peso para cambio de dieta
+    let cambioTitulo = '';
+    let cambioDetalle = '';
+
+    if (profile.proposito === 'recepcion') {
+        cambioTitulo = 'Suministrar durante 14 a 21 días (Adaptación)';
+        cambioDetalle = `Al completar <strong>14–21 días</strong> y estabilizar consumo, hacer transición gradual (7 días, por la tarde) hacia <strong>Desarrollo</strong>${profile.sexo === 'vaca_vieja' ? ' o directo a <strong>Finalización</strong> (vaca de desecho).' : '.'}`;
+    } else if (profile.proposito === 'desarrollo') {
+        const pesoCambio = Math.round(srw * 0.74);
+        const kgFaltan = Math.max(0, pesoCambio - peso);
+        const diasEst = Math.ceil(kgFaltan / gdp);
+        cambioTitulo = kgFaltan > 0
+            ? `Cambiar a Finalización al llegar a ~${pesoCambio} kg (en ~${diasEst} días)`
+            : `Listo para cambiar a Finalización (ya superó ${pesoCambio} kg)`;
+        cambioDetalle = `Para un <strong>${LABELS_SEXO[profile.sexo]} ${LABELS_RAZA[profile.raza]}</strong> (peso objetivo de venta ~${srw} kg), el cambio de Desarrollo a Finalización se recomienda al 74% del peso final (<strong>${pesoCambio} kg</strong>).`;
+    } else if (profile.proposito === 'finalizacion') {
+        const pesoVenta = profile.sexo === 'vaca_vieja' ? Math.round(srw * 1.02) : srw;
+        const kgFaltan = Math.max(0, pesoVenta - peso);
+        const diasEst = Math.min(profile.sexo === 'vaca_vieja' ? 75 : 150, Math.ceil(kgFaltan / gdp));
+        cambioTitulo = profile.sexo === 'vaca_vieja'
+            ? `Mantener máximo 45–75 días hasta ~${pesoVenta} kg`
+            : `Mantener hasta venta (~${pesoVenta} kg, aprox. ${diasEst} días)`;
+        cambioDetalle = profile.sexo === 'vaca_vieja'
+            ? `En vacas viejas no conviene exceder 75 días totales en corral porque la conversión empeora rápido.`
+            : `No cambies bruscamente ingredientes en la recta final. En los últimos <strong>30–35 días</strong> puedes hacer un ajuste fino bajando <strong>0.4–0.6% PC</strong> para ahorrar costo (salvo que uses β-agonista).`;
+    } else {
+        cambioTitulo = 'Evaluar cada 30 días según condición corporal / producción';
+        cambioDetalle = `Ajustar la ración conforme cambie la curva de lactancia o condición corporal del hato.`;
+    }
+
+    // 2. Ingredientes que ayudarían a mejorar costo o desempeño
+    const mejoras = [];
+
+    // 2A. Insumos que toparon su límite Máx % (posibles ahorros)
+    sol.items.forEach(item => {
+        const orig = ingredients.find(i => i.id === item.id);
+        if (orig && orig.max < 95 && Math.abs(item.pctBS - orig.max) < 0.25 && orig.categoria !== 'Mineral/Aditivo' && orig.categoria !== 'Nitrógeno No Proteico') {
+            mejoras.push(`<strong>${orig.nombre}</strong> alcanzó su tope máximo (${orig.max}%). Si es seguro nutricionalmente, subir ligeramente su máximo podría reducir el costo de la dieta.`);
+        }
+    });
+
+    // 2B. Sugerencias de ingredientes ausentes de alto impacto
+    const hasFat = selected.some(i => i.eng >= 3.5);
+    const usesUrea = sol.items.some(i => i.categoria === 'Nitrógeno No Proteico');
+    const usesSoya = sol.items.some(i => i.nombre.toLowerCase().includes('soya') && i.pctBS >= 8);
+
+    if (profile.proposito === 'finalizacion' && !hasFat) {
+        mejoras.push(`<strong>Sebo / Grasa vegetal (1.5%–3.0%):</strong> Aumenta la densidad energética (ENg) sin sacrificar fibra efectiva, mejorando la ganancia diaria y conversión.`);
+    }
+    if (!usesUrea && usesSoya && profile.proposito !== 'recepcion') {
+        mejoras.push(`<strong>Urea pecuaria (0.5%–1.0%):</strong> Permite reemplazar parte de la Pasta de soya y reducir el costo diario por cabeza (siempre con suficiente grano fermentable).`);
+    }
+    if (profile.proposito === 'finalizacion' && !selected.some(i => i.nombre.toLowerCase().includes('ddgs') || i.nombre.toLowerCase().includes('destil'))) {
+        mejoras.push(`<strong>Granos de destilería (DDGS, 10%–20%):</strong> Aportan proteína de sobrepaso y alta energía a menor costo que la soya.`);
+    }
+    if (profile.temp >= 30) {
+        mejoras.push(`<strong>Manejo por calor (${profile.temp}°C):</strong> Servir el 65–70% de la ración al atardecer/noche y considerar amortiguadores (bicarbonato de sodio 0.5–0.8%) para prevenir acidosis.`);
+    }
+
+    if (mejoras.length === 0) {
+        mejoras.push(`Tu mezcla actual está muy bien balanceada en costo y perfil nutricional para esta etapa.`);
+    }
+
+    return `
+        <div class="p-4 rounded-xl bg-forest-50 border border-forest-200 space-y-1.5">
+            <h4 class="font-bold text-forest-950">1. Duración y Momento de Cambio de Dieta</h4>
+            <p class="font-semibold text-forest-800 text-sm">${cambioTitulo}</p>
+            <p class="text-xs sm:text-sm text-forest-900/90 leading-relaxed">${cambioDetalle}</p>
+        </div>
+
+        <div class="p-4 rounded-xl bg-blue-50 border border-blue-200 space-y-2">
+            <h4 class="font-bold text-blue-950">2. Ingredientes y Ajustes para Mejorar Resultados</h4>
+            <ul class="list-disc pl-5 space-y-1.5 text-xs sm:text-sm text-blue-900">
+                ${mejoras.map(m => `<li>${m}</li>`).join('')}
+            </ul>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5 text-center text-xs">
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <span class="block text-slate-500">Costo / kg BH</span>
+                <span class="font-extrabold text-slate-900">$${sol.costoKgBH.toFixed(2)}</span>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <span class="block text-slate-500">Costo / día</span>
+                <span class="font-extrabold text-forest-900">$${sol.costoDiarioAnimal.toFixed(2)}</span>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <span class="block text-slate-500">FDN Forraje</span>
+                <span class="font-extrabold text-slate-900">${sol.totalFDN.toFixed(1)}%</span>
+            </div>
+        </div>
+    `;
+}
+
             const selected = ingredients.filter(i => i.selected);
             const errorBox = document.getElementById('solver-error-box');
             const errorMsg = document.getElementById('solver-error-msg');
@@ -3438,6 +3729,17 @@
 
             // Ejecutar Solver
             document.getElementById('btn-run-solver')?.addEventListener('click', solveDietLP);
+            // Eventos del botón y modal de Diagnóstico de Fórmula
+document.getElementById('btn-diagnose-ok')?.addEventListener('click', () => {
+    if (lastSolution) runFormulaDiagnosis(true);
+});
+document.getElementById('btn-diagnose-error')?.addEventListener('click', () => {
+    runFormulaDiagnosis(false);
+});
+const closeDiagModal = () => document.getElementById('modal-diagnosis')?.classList.add('hidden');
+document.getElementById('btn-close-diag')?.addEventListener('click', closeDiagModal);
+document.getElementById('btn-close-diag-2')?.addEventListener('click', closeDiagModal);
+
 
             // Escalas de mezcla
             document.querySelectorAll('.scale-btn').forEach(btn => {
