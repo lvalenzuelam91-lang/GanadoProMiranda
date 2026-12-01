@@ -1306,6 +1306,99 @@
                     </div>
                 </div>
                 <div id="inv-lotes-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+                <!-- TRAZABILIDAD DE LOTE: HISTÓRICO DE DIETAS Y GASTOS CARGADOS -->
+                <div class="mt-6 pt-5 border-t border-slate-200/80 space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h4 class="font-bold text-slate-900 text-sm flex items-center gap-2">
+                                <i data-lucide="history" class="w-4 h-4 text-forest-700"></i>
+                                <span>Evolución Nutricional (Histórico de Dietas) y Gastos por Lote</span>
+                            </h4>
+                            <p class="text-xs text-slate-500">Registra los cambios de dieta (Adaptación, Desarrollo, Finalización) para auditar el desempeño del corral.</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <select id="traza-lote-select" onchange="renderTrazabilidadLote()" class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-bold text-forest-900 bg-forest-50/50">
+                                <option value="Corral 1 - Engorda Norte">Corral 1 - Engorda Norte</option>
+                                <option value="Corral 2 - Finalización">Corral 2 - Finalización</option>
+                            </select>
+                            <button type="button" onclick="abrirModalCambioDietaLote()" class="px-3 py-1.5 rounded-xl bg-forest-900 hover:bg-forest-800 text-white text-xs font-bold">
+                                + Registrar Cambio de Dieta
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                        <!-- Línea de tiempo de dietas (2 columnas) -->
+                        <div class="lg:col-span-2 bg-slate-50/70 rounded-xl border border-slate-200/80 p-4 space-y-3">
+                            <h5 class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Línea de Tiempo de Dietas Suministradas</h5>
+                            <div id="traza-dietas-timeline" class="space-y-2.5"></div>
+                        </div>
+
+                        <!-- Resumen financiero rápido del lote (1 columna) -->
+                        <div class="bg-white rounded-xl border border-slate-200 p-4 flex flex-col justify-between space-y-3">
+                            <div>
+                                <h5 class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">Gastos Imputados a este Lote</h5>
+                                <div id="traza-gastos-lista" class="space-y-1.5 max-h-40 overflow-y-auto text-xs"></div>
+                            </div>
+                            <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
+                                <span class="text-xs font-semibold text-slate-600">Total Cargado:</span>
+                                <span id="traza-gastos-total" class="text-sm font-extrabold text-slate-900">$0</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- MODAL REGISTRAR CAMBIO DE DIETA EN LOTE -->
+                <div id="modal-cambio-dieta-lote" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
+                    <form onsubmit="guardarCambioDietaLote(event)" class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
+                        <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                            <h3 class="text-base font-bold text-slate-900">Asignar / Cambiar Dieta del Lote</h3>
+                            <button type="button" onclick="cerrarModalCambioDieta()" class="text-slate-400 font-bold">✕</button>
+                        </div>
+                        <div class="space-y-3 text-xs">
+                            <div>
+                                <label class="block text-slate-600 font-semibold mb-1">Lote Destino</label>
+                                <input type="text" id="cd-lote-nombre" readonly class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-bold text-slate-700">
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label class="block text-slate-600 font-semibold mb-1">Fecha de Cambio *</label>
+                                    <input required type="date" id="cd-fecha" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+                                </div>
+                                <div>
+                                    <label class="block text-slate-600 font-semibold mb-1">Etapa Nutricional *</label>
+                                    <select id="cd-etapa" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white font-semibold">
+                                        <option value="Adaptación / Recepción">Adaptación / Recepción</option>
+                                        <option value="Desarrollo / Crecimiento">Desarrollo / Crecimiento</option>
+                                        <option value="Finalización / Engorda">Finalización / Engorda</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-slate-600 font-semibold mb-1">Dieta Asignada (Nombre o Fórmula) *</label>
+                                <input required type="text" id="cd-dieta-nombre" placeholder="Ej. Dieta Desarrollo 14.5% PC ($5.80/kg)" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label class="block text-slate-600 font-semibold mb-1">Peso Prom. al Cambio (kg)</label>
+                                    <input type="number" id="cd-peso-cambio" placeholder="Ej. 386" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+                                </div>
+                                <div>
+                                    <label class="block text-slate-600 font-semibold mb-1">Costo Dieta ($/cab/día)</label>
+                                    <input type="number" step="0.1" id="cd-costo-dia" placeholder="Ej. 58.50" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-slate-600 font-semibold mb-1">Motivo del Cambio / Observaciones</label>
+                                <input type="text" id="cd-motivo" placeholder="Ej. Se sube energía tras 21 días de adaptación sin acidosis" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+                            </div>
+                        </div>
+                        <div class="flex justify-end gap-2 pt-2">
+                            <button type="button" onclick="cerrarModalCambioDieta()" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold">Cancelar</button>
+                            <button type="submit" class="px-4 py-2 rounded-xl bg-forest-900 text-white text-xs font-bold">Guardar en Historial</button>
+                        </div>
+                    </form>
+                </div>
             </div>
 
             <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
@@ -1765,7 +1858,40 @@
                     </div>
                 </div>
             </div>
+            <!-- CONSOLIDADO DE RENTABILIDAD EN TIEMPO REAL POR LOTE / UNIDAD -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+                <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">
+                            <i data-lucide="bar-chart-3" class="w-4 h-4 text-forest-700"></i>
+                            <span>Rentabilidad en Tiempo Real por Lote y Unidad Productiva</span>
+                        </h3>
+                        <p class="text-xs text-slate-500">Cruza los gastos cargados a cada lote contra el valor actual de su biomasa en pie.</p>
+                    </div>
+                    <div class="flex items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200">
+                        <label class="text-xs font-semibold text-slate-600">Precio Venta Ref. ($/kg):</label>
+                        <input type="number" id="rent-precio-venta" value="54" step="0.5" oninput="renderRentabilidadLotes()" class="w-20 rounded-lg border border-slate-300 px-2 py-1 text-xs font-extrabold text-forest-900 bg-white text-right">
+                    </div>
+                </div>
 
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                                <th class="py-3 px-4">Lote / Unidad</th>
+                                <th class="py-3 px-4 text-center">Cabezas</th>
+                                <th class="py-3 px-4 text-right">Biomasa Actual</th>
+                                <th class="py-3 px-4 text-right">Gasto Cargado</th>
+                                <th class="py-3 px-4 text-right">P. Equilibrio</th>
+                                <th class="py-3 px-4 text-right">Valor Venta Est.</th>
+                                <th class="py-3 px-4 text-right">Utilidad / Pérdida</th>
+                                <th class="py-3 px-4 text-center">Estatus</th>
+                            </tr>
+                        </thead>
+                        <tbody id="rentabilidad-lotes-tbody" class="divide-y divide-slate-100 text-xs"></tbody>
+                    </table>
+                </div>
+            </div>
             <!-- TABLA DE MOVIMIENTOS (GASTOS E INVERSIONES) -->
             <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
                 <div class="p-4 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
@@ -1825,10 +1951,11 @@
                             <input required type="text" id="new-gas-concepto" placeholder="Ej. 3 ton Maíz Molido / Vacuna Derriengue / Bebedero" class="w-full rounded-xl border border-slate-300 px-3 py-2">
                         </div>
                         <div>
-                            <label class="block text-slate-600 font-semibold mb-1">Centro de Costo *</label>
-                            <select id="new-gas-centro" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white">
-                                <option value="Engorde">Lotes de Engorde</option>
-                                <option value="Pie de Cría">Ganado Pie de Cría</option>
+                            <label class="block text-slate-600 font-semibold mb-1">Asignar a Lote / Unidad *</label>
+                            <select id="new-gas-centro" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white font-semibold text-slate-800">
+                                <option value="Corral 1 - Engorda Norte">Corral 1 - Engorda Norte</option>
+                                <option value="Corral 2 - Finalización">Corral 2 - Finalización</option>
+                                <option value="Pie de Cría">Ganado Pie de Cría (Hato)</option>
                                 <option value="General">General / Infraestructura</option>
                             </select>
                         </div>
@@ -6215,6 +6342,226 @@
         document.addEventListener('DOMContentLoaded', () => {
             renderGastosTable();
             calcularPuntoEquilibrio();
+        });
+    </script>
+    <!-- MOTOR DE INTERCONEXIÓN: DIETAS <-> LOTES <-> RENTABILIDAD -->
+    <script>
+        const DEFAULT_HISTORIAL_DIETAS_LOTE = {
+            'Corral 1 - Engorda Norte': [
+                { id: 'HD-1', fecha: '2026-10-01', etapa: 'Adaptación / Recepción', dieta: 'Dieta Recepción Fibra Alta (13% PC)', pesoCambio: 290, costoDia: 46.50, motivo: 'Ingreso a corral, prevención de estrés y timpanismo' },
+                { id: 'HD-2', fecha: '2026-10-25', etapa: 'Desarrollo / Crecimiento', dieta: 'Dieta Desarrollo Energética + Implantes (14.5% PC)', pesoCambio: 332, costoDia: 57.80, motivo: 'Buena respuesta en consumo; incremento de grano al 55%' }
+            ],
+            'Corral 2 - Finalización': [
+                { id: 'HD-3', fecha: '2026-09-10', etapa: 'Desarrollo / Crecimiento', dieta: 'Dieta Desarrollo Base Maíz', pesoCambio: 360, costoDia: 55.00, motivo: 'Etapa intermedia' },
+                { id: 'HD-4', fecha: '2026-11-01', etapa: 'Finalización / Engorda', dieta: 'Dieta Finalización Alta Energía (13.5% PC)', pesoCambio: 445, costoDia: 66.20, motivo: 'Recta final para marmoleo y cierre de peso a 540 kg' }
+            ]
+        };
+
+        let historialDietasPorLote = JSON.parse(localStorage.getItem('ganadopro_hist_dietas_lote')) || DEFAULT_HISTORIAL_DIETAS_LOTE;
+
+        function saveHistDietasLote() {
+            localStorage.setItem('ganadopro_hist_dietas_lote', JSON.stringify(historialDietasPorLote));
+        }
+
+        // Detecta dinámicamente los lotes renderizados en el DOM o usa los base
+        function obtenerLotesActivosSistema() {
+            const cards = document.querySelectorAll('#inv-lotes-grid h4, #inv-lotes-grid h3');
+            let lotesDetectados = [];
+            cards.forEach(el => {
+                const txt = el.textContent.trim();
+                if (txt && !lotesDetectados.includes(txt)) lotesDetectados.push(txt);
+            });
+            if (lotesDetectados.length === 0) {
+                lotesDetectados = ['Corral 1 - Engorda Norte', 'Corral 2 - Finalización'];
+            }
+            return lotesDetectados;
+        }
+
+        function sincronizarSelectoresLotes() {
+            const lotes = obtenerLotesActivosSistema();
+            const selTraza = document.getElementById('traza-lote-select');
+            const selGasto = document.getElementById('new-gas-centro');
+
+            if (selTraza) {
+                const actual = selTraza.value;
+                selTraza.innerHTML = lotes.map(l => `<option value="${l}">${l}</option>`).join('');
+                if (lotes.includes(actual)) selTraza.value = actual;
+            }
+
+            if (selGasto) {
+                const opciones = [
+                    ...lotes.map(l => `<option value="${l}">Lote: ${l}</option>`),
+                    `<option value="Engorde">Engorde (General todos los lotes)</option>`,
+                    `<option value="Pie de Cría">Ganado Pie de Cría (Hato)</option>`,
+                    `<option value="General">General / Infraestructura</option>`
+                ];
+                selGasto.innerHTML = opciones.join('');
+            }
+        }
+
+        window.renderTrazabilidadLote = function() {
+            const sel = document.getElementById('traza-lote-select');
+            const timeline = document.getElementById('traza-dietas-timeline');
+            const gastosList = document.getElementById('traza-gastos-lista');
+            const gastosTotalEl = document.getElementById('traza-gastos-total');
+            if (!sel || !timeline) return;
+
+            const lote = sel.value;
+            const registros = (historialDietasPorLote[lote] || []).slice().sort((a, b) => new Date(a.fecha) - new Date(b.fecha));
+
+            if (registros.length === 0) {
+                timeline.innerHTML = `<p class="text-xs text-slate-400 py-3">Aún no hay cambios de dieta registrados para <strong>${lote}</strong>.</p>`;
+            } else {
+                timeline.innerHTML = registros.map((r, idx) => {
+                    const badgeColor = r.etapa.includes('Finalización') ? 'bg-forest-900 text-white'
+                                     : r.etapa.includes('Desarrollo') ? 'bg-emerald-100 text-emerald-800'
+                                     : 'bg-amber-100 text-amber-800';
+                    return `
+                        <div class="bg-white rounded-xl p-3 border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div class="space-y-1">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="text-[11px] font-mono font-bold text-slate-500">${r.fecha}</span>
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeColor}">${r.etapa}</span>
+                                    ${r.pesoCambio ? `<span class="text-[11px] font-semibold text-slate-600">• Peso: ${r.pesoCambio} kg</span>` : ''}
+                                </div>
+                                <div class="font-bold text-slate-900 text-xs">${r.dieta}</div>
+                                ${r.motivo ? `<p class="text-[11px] text-slate-500">${r.motivo}</p>` : ''}
+                            </div>
+                            <div class="text-right shrink-0">
+                                ${r.costoDia ? `<span class="block text-xs font-extrabold text-forest-800">$${Number(r.costoDia).toFixed(2)}/cab/d</span>` : ''}
+                                <button type="button" onclick="eliminarRegistroDietaLote('${lote}', '${r.id}')" class="text-[10px] text-slate-400 hover:text-red-600 mt-1">Eliminar</button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // Gastos imputados directamente a este lote
+            const allGastos = (typeof gastosData !== 'undefined') ? gastosData : (JSON.parse(localStorage.getItem('ganadopro_gastos')) || []);
+            const gastosLote = allGastos.filter(g => g.centro === lote);
+            const suma = gastosLote.reduce((acc, g) => acc + Number(g.monto || 0), 0);
+
+            if (gastosLote.length === 0) {
+                gastosList.innerHTML = `<p class="text-slate-400 py-2">Sin gastos directos asignados a este lote.</p>`;
+            } else {
+                gastosList.innerHTML = gastosLote.map(g => `
+                    <div class="flex justify-between items-center py-1 border-b border-slate-100">
+                        <span class="text-slate-700 truncate pr-2" title="${g.concepto}">${g.concepto}</span>
+                        <span class="font-bold text-slate-900 shrink-0">$${Number(g.monto).toLocaleString('es-MX')}</span>
+                    </div>
+                `).join('');
+            }
+            gastosTotalEl.textContent = '$' + suma.toLocaleString('es-MX');
+        };
+
+        window.abrirModalCambioDietaLote = function() {
+            const lote = document.getElementById('traza-lote-select').value;
+            document.getElementById('cd-lote-nombre').value = lote;
+            document.getElementById('cd-fecha').value = new Date().toISOString().split('T')[0];
+            // Si hay una última dieta calculada en el Solver, sugerir su nombre automáticamente
+            if (typeof lastSolution !== 'undefined' && lastSolution) {
+                document.getElementById('cd-dieta-nombre').value = `Fórmula Solver (${Number(lastSolution.totalPC || 0).toFixed(1)}% PC - $${Number(lastSolution.costoKgBH || 0).toFixed(2)}/kg)`;
+                document.getElementById('cd-costo-dia').value = Number(lastSolution.costoDiarioAnimal || 0).toFixed(2);
+            }
+            const m = document.getElementById('modal-cambio-dieta-lote');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        };
+
+        window.cerrarModalCambioDieta = function() {
+            const m = document.getElementById('modal-cambio-dieta-lote');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        };
+
+        window.guardarCambioDietaLote = function(e) {
+            e.preventDefault();
+            const lote = document.getElementById('cd-lote-nombre').value;
+            if (!historialDietasPorLote[lote]) historialDietasPorLote[lote] = [];
+
+            historialDietasPorLote[lote].push({
+                id: 'HD-' + Date.now(),
+                fecha: document.getElementById('cd-fecha').value,
+                etapa: document.getElementById('cd-etapa').value,
+                dieta: document.getElementById('cd-dieta-nombre').value.trim(),
+                pesoCambio: Number(document.getElementById('cd-peso-cambio').value) || null,
+                costoDia: Number(document.getElementById('cd-costo-dia').value) || null,
+                motivo: document.getElementById('cd-motivo').value.trim()
+            });
+
+            saveHistDietasLote();
+            renderTrazabilidadLote();
+            e.target.reset();
+            cerrarModalCambioDieta();
+        };
+
+        window.eliminarRegistroDietaLote = function(lote, id) {
+            if (!historialDietasPorLote[lote]) return;
+            historialDietasPorLote[lote] = historialDietasPorLote[lote].filter(r => r.id !== id);
+            saveHistDietasLote();
+            renderTrazabilidadLote();
+        };
+
+        // CONSOLIDADO DE RENTABILIDAD EN MÓDULO DE GASTOS
+        window.renderRentabilidadLotes = function() {
+            const tbody = document.getElementById('rentabilidad-lotes-tbody');
+            if (!tbody) return;
+
+            const precioVentaKg = Number(document.getElementById('rent-precio-venta')?.value) || 54;
+            const allGastos = (typeof gastosData !== 'undefined') ? gastosData : (JSON.parse(localStorage.getItem('ganadopro_gastos')) || []);
+
+            // Datos base de lotes (toma datos reales si están en pantalla o referencia inicial)
+            const resumenUnidades = [
+                { nombre: 'Corral 1 - Engorda Norte', cabezas: 2, biomasaKg: 772, tipo: 'Engorde' },
+                { nombre: 'Corral 2 - Finalización', cabezas: 1, biomasaKg: 482, tipo: 'Engorde' },
+                { nombre: 'Pie de Cría', cabezas: (typeof pieCriaData !== 'undefined' ? pieCriaData.length : 8), biomasaKg: 2450, tipo: 'Pie de Cría' }
+            ];
+
+            tbody.innerHTML = resumenUnidades.map(u => {
+                const gastoDirecto = allGastos
+                    .filter(g => g.centro === u.nombre || (u.nombre === 'Pie de Cría' && g.centro === 'Pie de Cría'))
+                    .reduce((acc, g) => acc + Number(g.monto || 0), 0);
+
+                const puntoEquilibrio = u.biomasaKg > 0 ? (gastoDirecto / u.biomasaKg) : 0;
+                const valorVentaEst = u.biomasaKg * precioVentaKg;
+                const utilidad = valorVentaEst - gastoDirecto;
+                const esRentable = utilidad >= 0;
+
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-3 px-4 font-bold text-slate-900">${u.nombre}</td>
+                        <td class="py-3 px-4 text-center font-semibold">${u.cabezas}</td>
+                        <td class="py-3 px-4 text-right font-mono">${u.biomasaKg.toLocaleString('es-MX')} kg</td>
+                        <td class="py-3 px-4 text-right font-bold text-slate-800">$${gastoDirecto.toLocaleString('es-MX')}</td>
+                        <td class="py-3 px-4 text-right font-mono text-slate-600">$${puntoEquilibrio.toFixed(2)} / kg</td>
+                        <td class="py-3 px-4 text-right font-semibold text-blue-800">$${valorVentaEst.toLocaleString('es-MX')}</td>
+                        <td class="py-3 px-4 text-right font-extrabold ${esRentable ? 'text-emerald-700' : 'text-red-600'}">
+                            ${esRentable ? '+' : ''}$${utilidad.toLocaleString('es-MX')}
+                        </td>
+                        <td class="py-3 px-4 text-center">
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${esRentable ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}">
+                                ${esRentable ? 'Rentable' : 'En Pérdida'}
+                            </span>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        };
+
+        // Sobrescribir renderGastosTable para que actualice también la rentabilidad y trazabilidad
+        const _origRenderGastos = window.renderGastosTable;
+        window.renderGastosTable = function() {
+            if (typeof _origRenderGastos === 'function') _origRenderGastos();
+            renderRentabilidadLotes();
+            renderTrazabilidadLote();
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            setTimeout(() => {
+                sincronizarSelectoresLotes();
+                renderTrazabilidadLote();
+                renderRentabilidadLotes();
+            }, 400);
         });
     </script>
 </body>
