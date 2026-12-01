@@ -254,7 +254,6 @@
                     <i data-lucide="wallet" class="w-5 h-5 shrink-0"></i>
                     <span>Gastos e Inversiones</span>
                 </div>
-                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/30">Próximamente</span>
             </button>
 
             <button id="nav-btn-usuarios" data-tab="usuarios" class="nav-btn hidden w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium transition-all text-forest-100/80 hover:bg-forest-800 hover:text-white">
@@ -1269,22 +1268,165 @@
             </div>
         </section>
 
+<!-- =================================================================== -->
+        <!-- MÓDULO 4: INVENTARIO DE GANADO Y CONTROL DE LOTES                   -->
         <!-- =================================================================== -->
-        <!-- MÓDULOS PLACEHOLDER: INVENTARIO Y GASTOS                            -->
-        <!-- =================================================================== -->
-        <section id="tab-inventario" class="tab-content hidden">
-            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-10 text-center max-w-xl mx-auto mt-8">
-                <div class="w-16 h-16 rounded-2xl bg-forest-50 text-forest-700 flex items-center justify-center mx-auto mb-4">
-                    <i data-lucide="clipboard-list" class="w-8 h-8"></i>
+        <section id="tab-inventario" class="tab-content hidden space-y-6">
+            <!-- Header -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Inventario y Control de Lotes</h2>
+                    <p class="text-sm text-slate-500 mt-1">Registro de aretes SINIIGA, pesajes periódicos, GDP real por corral y calendario sanitario.</p>
                 </div>
-                <span class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 mb-3">Módulo en Desarrollo</span>
-                <h2 class="text-2xl font-bold text-slate-900">Inventario y Control de Lotes</h2>
-                <p class="text-sm text-slate-500 mt-2 leading-relaxed">
-                    Aquí podrás registrar aretes SINIIGA, pesajes periódicos, cálculo automático de Ganancia Diaria de Peso (GDP) real por corral y calendario sanitario.
-                </p>
+                <div class="flex flex-wrap items-center gap-2 no-print">
+                    <button type="button" id="btn-export-inventario" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors">
+                        <i data-lucide="download" class="w-4 h-4"></i>
+                        <span>Exportar CSV</span>
+                    </button>
+                    <button type="button" id="btn-open-lote-modal" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-forest-300 bg-forest-50 hover:bg-forest-100 text-forest-900 text-xs font-bold transition-colors">
+                        <i data-lucide="folder-plus" class="w-4 h-4"></i>
+                        <span>Nuevo Lote / Corral</span>
+                    </button>
+                    <button type="button" id="btn-open-animal-modal" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-forest-900 hover:bg-forest-800 text-white text-xs font-bold shadow-sm transition-colors">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span>Registrar Cabeza</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- KPIs Principales del Hato -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-xs font-semibold text-slate-500">Cabezas Activas</span>
+                        <div class="w-8 h-8 rounded-lg bg-forest-50 text-forest-700 flex items-center justify-center">
+                            <i data-lucide="beef" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <div id="inv-kpi-cabezas" class="text-2xl font-extrabold text-slate-900">0</div>
+                    <p id="inv-kpi-lotes-sub" class="text-xs text-slate-500 mt-1">En 0 corrales activos</p>
+                </div>
+
+                <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-xs font-semibold text-slate-500">Peso Promedio Actual</span>
+                        <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center">
+                            <i data-lucide="scale" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <div id="inv-kpi-peso-prom" class="text-2xl font-extrabold text-slate-900">0 kg</div>
+                    <p id="inv-kpi-biomasa" class="text-xs text-slate-500 mt-1">Biomasa total: 0 kg</p>
+                </div>
+
+                <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-xs font-semibold text-slate-500">GDP Real Promedio</span>
+                        <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center">
+                            <i data-lucide="trending-up" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <div id="inv-kpi-gdp" class="text-2xl font-extrabold text-emerald-700">0.00 kg/d</div>
+                    <p id="inv-kpi-ganancia-tot" class="text-xs text-slate-500 mt-1">+0 kg ganados en corral</p>
+                </div>
+
+                <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-xs font-semibold text-slate-500">Alertas Sanitarias</span>
+                        <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center">
+                            <i data-lucide="syringe" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <div id="inv-kpi-sanidad" class="text-2xl font-extrabold text-amber-600">0</div>
+                    <p class="text-xs text-slate-500 mt-1">Aplicaciones próximas o vencidas</p>
+                </div>
+            </div>
+
+            <!-- Tarjetas de Resumen por Lote / Corral -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5">
+                <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+                    <div>
+                        <h3 class="font-bold text-slate-900 text-base">Lotes y Corrales Activos</h3>
+                        <p class="text-xs text-slate-500">Haz clic en "Formular Dieta" para enviar el peso promedio real del corral directo al Solver.</p>
+                    </div>
+                </div>
+                <div id="inv-lotes-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                    <!-- Generado dinámicamente por JS -->
+                </div>
+            </div>
+
+            <!-- Selector de Sub-vista (Padrón SINIIGA vs Calendario Sanitario) -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+                <div class="p-4 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                    <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200/80 self-start">
+                        <button type="button" data-iview="animales" class="iview-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-white text-forest-900 shadow-sm">Padrón de Cabezas (SINIIGA)</button>
+                        <button type="button" data-iview="sanidad" class="iview-btn px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900">Calendario Sanitario</button>
+                    </div>
+
+                    <div id="inv-animales-filters" class="flex flex-wrap items-center gap-2">
+                        <div class="relative">
+                            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                            <input type="text" id="inv-search" placeholder="Buscar SINIIGA o arete..." class="pl-8 pr-3 py-1.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-forest-600">
+                        </div>
+                        <select id="inv-filter-lote" class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white">
+                            <option value="all">Todos los lotes</option>
+                        </select>
+                        <select id="inv-filter-status" class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white">
+                            <option value="activo">Solo Activos</option>
+                            <option value="vendido">Vendidos / Bajas</option>
+                            <option value="all">Todos</option>
+                        </select>
+                    </div>
+
+                    <div id="inv-sanidad-actions" class="hidden">
+                        <button type="button" id="btn-open-sanidad-modal" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm">
+                            <i data-lucide="syringe" class="w-3.5 h-3.5"></i>
+                            <span>Programar / Registrar Evento</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Sub-vista A: Tabla de Animales -->
+                <div id="inv-view-animales" class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                                <th class="py-3 px-4">Arete SINIIGA / ID</th>
+                                <th class="py-3 px-4">Lote / Corral</th>
+                                <th class="py-3 px-4 hidden md:table-cell">Clase / Raza</th>
+                                <th class="py-3 px-4 text-right">Peso Ingreso</th>
+                                <th class="py-3 px-4 text-right">Peso Actual</th>
+                                <th class="py-3 px-4 text-center">Días</th>
+                                <th class="py-3 px-4 text-right">GDP Real</th>
+                                <th class="py-3 px-4 text-center">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="inv-animales-tbody" class="divide-y divide-slate-100 text-sm">
+                            <!-- Generado dinámicamente por JS -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Sub-vista B: Calendario Sanitario -->
+                <div id="inv-view-sanidad" class="hidden overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                                <th class="py-3 px-4">Fecha</th>
+                                <th class="py-3 px-4">Lote / Cabeza</th>
+                                <th class="py-3 px-4">Tratamiento / Producto</th>
+                                <th class="py-3 px-4">Próximo Refuerzo</th>
+                                <th class="py-3 px-4">Estatus</th>
+                                <th class="py-3 px-4 text-right">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="inv-sanidad-tbody" class="divide-y divide-slate-100 text-sm">
+                            <!-- Generado dinámicamente por JS -->
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </section>
-
+        
         <section id="tab-gastos" class="tab-content hidden">
             <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-10 text-center max-w-xl mx-auto mt-8">
                 <div class="w-16 h-16 rounded-2xl bg-forest-50 text-forest-700 flex items-center justify-center mx-auto mb-4">
@@ -1599,6 +1741,189 @@
                     Entendido
                 </button>
             </div>
+        </div>
+    </div>
+    <!-- MODAL: NUEVO / EDITAR LOTE -->
+    <div id="modal-inv-lote" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
+            <div class="px-6 py-4 bg-forest-900 text-white flex items-center justify-between">
+                <h3 class="font-bold text-base">Configurar Lote / Corral</h3>
+                <button type="button" class="btn-close-inv-modal p-1 rounded-lg hover:bg-white/10"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form id="form-inv-lote" class="p-6 space-y-4">
+                <input type="hidden" id="inv-lote-id">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Nombre del Lote / Corral *</label>
+                    <input type="text" id="inv-lote-nombre" required placeholder="Ej. Corral 1 - Engorda Norte" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-forest-600">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Etapa Productiva</label>
+                        <select id="inv-lote-etapa" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                            <option value="recepcion">Recepción</option>
+                            <option value="desarrollo" selected>Desarrollo</option>
+                            <option value="finalizacion">Finalización</option>
+                            <option value="mantenimiento">Mantenimiento</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Peso Objetivo Venta (kg)</label>
+                        <input type="number" id="inv-lote-meta-peso" value="520" min="150" max="1000" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Notas de Manejo</label>
+                    <input type="text" id="inv-lote-notas" placeholder="Ej. Cruza F1 con implante Revalor" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm">
+                </div>
+                <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
+                    <button type="button" class="btn-close-inv-modal px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold">Cancelar</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-forest-900 hover:bg-forest-800 text-white text-xs font-bold">Guardar Lote</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: REGISTRAR / EDITAR CABEZA (SINIIGA) -->
+    <div id="modal-inv-animal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg overflow-hidden">
+            <div class="px-6 py-4 bg-forest-900 text-white flex items-center justify-between">
+                <h3 id="modal-animal-title" class="font-bold text-base">Registrar Cabeza de Ganado</h3>
+                <button type="button" class="btn-close-inv-modal p-1 rounded-lg hover:bg-white/10"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form id="form-inv-animal" class="p-6 space-y-4">
+                <input type="hidden" id="inv-animal-id">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Arete SINIIGA *</label>
+                        <input type="text" id="inv-animal-siniiga" required placeholder="Ej. MX-25-004812" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm uppercase font-semibold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Arete Interno / Fierro</label>
+                        <input type="text" id="inv-animal-interno" placeholder="Ej. #104" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Lote / Corral Asignado *</label>
+                        <select id="inv-animal-lote" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Clase / Sexo</label>
+                        <select id="inv-animal-sexo" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                            <option value="macho_entero">Macho Entero (Toro)</option>
+                            <option value="novillo">Novillo (Castrado)</option>
+                            <option value="novilla">Novilla / Vaquilla</option>
+                            <option value="vaca_vieja">Vaca Vieja / Desecho</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Raza / Genotipo</label>
+                        <select id="inv-animal-raza" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                            <option value="cruza">Cruza (F1 / Comercial)</option>
+                            <option value="europeo">Europeo (Angus, Charolais)</option>
+                            <option value="cebu">Cebú (Brahman, Nelore)</option>
+                            <option value="lechero">Lechero (Holstein, Suizo)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Fecha de Ingreso *</label>
+                        <input type="date" id="inv-animal-fecha" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Peso de Ingreso (kg) *</label>
+                        <input type="number" id="inv-animal-peso-ini" required step="0.5" min="40" max="1000" value="310" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Estatus</label>
+                        <select id="inv-animal-estatus" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                            <option value="activo">Activo en Corral</option>
+                            <option value="vendido">Vendido / Salida</option>
+                            <option value="baja">Baja / Mortalidad</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
+                    <button type="button" class="btn-close-inv-modal px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold">Cancelar</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-forest-900 hover:bg-forest-800 text-white text-xs font-bold">Guardar Cabeza</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: REGISTRAR PESAJE PERIÓDICO E HISTORIAL DE PESO -->
+    <div id="modal-inv-pesaje" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
+            <div class="px-6 py-4 bg-forest-900 text-white flex items-center justify-between">
+                <div>
+                    <h3 id="pesaje-modal-title" class="font-bold text-base">Registrar Pesaje</h3>
+                    <p id="pesaje-modal-sub" class="text-xs text-forest-100/80"></p>
+                </div>
+                <button type="button" class="btn-close-inv-modal p-1 rounded-lg hover:bg-white/10"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="p-6 space-y-4">
+                <form id="form-inv-pesaje" class="space-y-3">
+                    <input type="hidden" id="pesaje-animal-id">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Fecha de Báscula *</label>
+                            <input type="date" id="pesaje-fecha" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Nuevo Peso (kg) *</label>
+                            <input type="number" id="pesaje-peso" required step="0.5" min="40" max="1100" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold text-forest-900">
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full py-2.5 rounded-xl bg-forest-900 hover:bg-forest-800 text-white text-xs font-bold shadow-sm">
+                        Guardar Nuevo Pesaje y Calcular GDP
+                    </button>
+                </form>
+
+                <div class="pt-3 border-t border-slate-200">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Historial de Báscula</h4>
+                    <div id="pesaje-historial-list" class="max-h-44 overflow-y-auto divide-y divide-slate-100 text-xs">
+                        <!-- Generado dinámicamente -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: EVENTO SANITARIO -->
+    <div id="modal-inv-sanidad" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
+            <div class="px-6 py-4 bg-forest-900 text-white flex items-center justify-between">
+                <h3 class="font-bold text-base">Programar / Registrar Manejo Sanitario</h3>
+                <button type="button" class="btn-close-inv-modal p-1 rounded-lg hover:bg-white/10"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form id="form-inv-sanidad" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Lote o Animal Aplicado *</label>
+                    <select id="sanidad-target" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"></select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Tratamiento / Vacuna / Implante *</label>
+                    <input type="text" id="sanidad-producto" required placeholder="Ej. Bacterina 8 vías + Ivermectina / Implante" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Fecha Aplicación *</label>
+                        <input type="date" id="sanidad-fecha" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Próximo Refuerzo (opc.)</label>
+                        <input type="date" id="sanidad-refuerzo" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Estatus</label>
+                    <select id="sanidad-estatus" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                        <option value="aplicado">Aplicado</option>
+                        <option value="pendiente">Programado (Pendiente)</option>
+                    </select>
+                </div>
+                <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
+                    <button type="button" class="btn-close-inv-modal px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold">Cancelar</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-forest-900 hover:bg-forest-800 text-white text-xs font-bold">Guardar Evento</button>
+                </div>
+            </form>
         </div>
     </div>
     <!-- Toast Notification -->
@@ -3810,7 +4135,233 @@ function buildFeasibleDiagnosisHTML(profile, rules, selected, sol, isLechero) {
 
             document.getElementById('modal-view-diet').classList.remove('hidden');
         }
+// -------------------------------------------------------------------
+        // 8B. MÓDULO DE INVENTARIO DE GANADO Y CONTROL DE LOTES
+        // -------------------------------------------------------------------
+        const INVENTARIO_STORAGE_KEY = 'ganadopro_inventario_v1';
+        let inventarioState = { lotes: [], animales: [], sanidad: [] };
 
+        function buildDefaultInventario() {
+            const hoy = new Date();
+            const hace35 = new Date(hoy); hace35.setDate(hoy.getDate() - 35);
+            const en10 = new Date(hoy); en10.setDate(hoy.getDate() + 10);
+            const fHoy = hoy.toISOString().split('T')[0];
+            const f35 = hace35.toISOString().split('T')[0];
+            const fEn10 = en10.toISOString().split('T')[0];
+
+            return {
+                lotes: [
+                    { id: 'lote_1', nombre: 'Corral 1 - Desarrollo', etapa: 'desarrollo', metaPeso: 520, notas: 'Cruza F1 comercial' },
+                    { id: 'lote_2', nombre: 'Corral 2 - Finalización', etapa: 'finalizacion', metaPeso: 540, notas: 'Recta final' }
+                ],
+                animales: [
+                    {
+                        id: 'ani_1', siniiga: 'MX-25-001420', interno: '#101', loteId: 'lote_1',
+                        sexo: 'macho_entero', raza: 'cruza', fechaIngreso: f35, pesoIngreso: 315,
+                        estatus: 'activo', pesajes: [{ fecha: f35, peso: 315 }, { fecha: fHoy, peso: 368 }]
+                    },
+                    {
+                        id: 'ani_2', siniiga: 'MX-25-001421', interno: '#102', loteId: 'lote_1',
+                        sexo: 'macho_entero', raza: 'cruza', fechaIngreso: f35, pesoIngreso: 325,
+                        estatus: 'activo', pesajes: [{ fecha: f35, peso: 325 }, { fecha: fHoy, peso: 376 }]
+                    },
+                    {
+                        id: 'ani_3', siniiga: 'MX-25-001388', interno: '#205', loteId: 'lote_2',
+                        sexo: 'novillo', raza: 'europeo', fechaIngreso: f35, pesoIngreso: 430,
+                        estatus: 'activo', pesajes: [{ fecha: f35, peso: 430 }, { fecha: fHoy, peso: 486 }]
+                    }
+                ],
+                sanidad: [
+                    {
+                        id: 'san_1', target: 'Corral 1 - Desarrollo', producto: 'Bacterina Triple + Desparasitante',
+                        fecha: f35, refuerzo: fEn10, estatus: 'aplicado'
+                    }
+                ]
+            };
+        }
+
+        function loadInventarioLocal() {
+            try {
+                const raw = localStorage.getItem(INVENTARIO_STORAGE_KEY);
+                inventarioState = raw ? JSON.parse(raw) : buildDefaultInventario();
+            } catch (e) {
+                inventarioState = buildDefaultInventario();
+            }
+        }
+
+        function saveInventarioState() {
+            try {
+                localStorage.setItem(INVENTARIO_STORAGE_KEY, JSON.stringify(inventarioState));
+            } catch (e) {}
+            if (!isApplyingRemoteState && typeof window.syncInventarioToCloud === 'function') {
+                window.syncInventarioToCloud(inventarioState);
+            }
+        }
+
+        function getAnimalMetrics(a) {
+            const sorted = [...(a.pesajes || [])].sort((x, y) => x.fecha.localeCompare(y.fecha));
+            const first = sorted[0] || { fecha: a.fechaIngreso, peso: a.pesoIngreso };
+            const last = sorted[sorted.length - 1] || first;
+            const d1 = new Date(first.fecha + 'T00:00:00');
+            const d2 = new Date(last.fecha + 'T00:00:00');
+            const dias = Math.max(0, Math.round((d2 - d1) / (1000 * 60 * 60 * 24)));
+            const ganancia = last.peso - first.peso;
+            const gdp = dias > 0 ? (ganancia / dias) : 0;
+            return { pesoInicial: first.peso, pesoActual: last.peso, dias, ganancia, gdp, sortedPesajes: sorted };
+        }
+
+        function renderInventarioModule() {
+            const activos = inventarioState.animales.filter(a => a.estatus === 'activo');
+            let sumPeso = 0, sumGdp = 0, countGdp = 0, sumGanancia = 0;
+
+            activos.forEach(a => {
+                const m = getAnimalMetrics(a);
+                sumPeso += m.pesoActual;
+                sumGanancia += m.ganancia;
+                if (m.dias > 0) { sumGdp += m.gdp; countGdp++; }
+            });
+
+            const promPeso = activos.length ? (sumPeso / activos.length) : 0;
+            const promGdp = countGdp ? (sumGdp / countGdp) : 0;
+            const hoyStr = new Date().toISOString().split('T')[0];
+            const alertasSanidad = inventarioState.sanidad.filter(s => s.estatus === 'pendiente' || (s.refuerzo && s.refuerzo <= hoyStr)).length;
+
+            document.getElementById('inv-kpi-cabezas').textContent = activos.length;
+            document.getElementById('inv-kpi-lotes-sub').textContent = `En ${inventarioState.lotes.length} corrales registrados`;
+            document.getElementById('inv-kpi-peso-prom').textContent = `${promPeso.toFixed(0)} kg`;
+            document.getElementById('inv-kpi-biomasa').textContent = `Biomasa total: ${sumPeso.toLocaleString('es-MX')} kg`;
+            document.getElementById('inv-kpi-gdp').textContent = `${promGdp.toFixed(2)} kg/d`;
+            document.getElementById('inv-kpi-ganancia-tot').textContent = `+${sumGanancia.toFixed(0)} kg acumulados`;
+            document.getElementById('inv-kpi-sanidad').textContent = alertasSanidad;
+
+            // Actualizar selectores de lotes
+            const filterLote = document.getElementById('inv-filter-lote');
+            const currentFilter = filterLote?.value || 'all';
+            if (filterLote) {
+                filterLote.innerHTML = '<option value="all">Todos los lotes</option>' +
+                    inventarioState.lotes.map(l => `<option value="${l.id}">${l.nombre}</option>`).join('');
+                filterLote.value = currentFilter;
+            }
+
+            // Renderizar Tarjetas de Lotes / Corrales
+            const lotesGrid = document.getElementById('inv-lotes-grid');
+            if (lotesGrid) {
+                lotesGrid.innerHTML = inventarioState.lotes.map(l => {
+                    const cabLote = activos.filter(a => a.loteId === l.id);
+                    const pProm = cabLote.length ? cabLote.reduce((acc, a) => acc + getAnimalMetrics(a).pesoActual, 0) / cabLote.length : 0;
+                    const gList = cabLote.map(a => getAnimalMetrics(a)).filter(m => m.dias > 0);
+                    const gdpLote = gList.length ? gList.reduce((acc, m) => acc + m.gdp, 0) / gList.length : 0;
+
+                    return `
+                        <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 flex flex-col justify-between gap-3">
+                            <div>
+                                <div class="flex items-start justify-between gap-2">
+                                    <div>
+                                        <h4 class="font-bold text-slate-900 text-sm">${l.nombre}</h4>
+                                        <span class="inline-block mt-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-forest-100 text-forest-900">${LABELS_ETAPA[l.etapa] || l.etapa}</span>
+                                    </div>
+                                    <span class="text-xs font-extrabold px-2.5 py-1 rounded-xl bg-white border border-slate-200 text-slate-800">${cabLote.length} cab.</span>
+                                </div>
+                                <div class="grid grid-cols-3 gap-2 mt-3 bg-white p-2.5 rounded-xl border border-slate-200/70 text-center text-xs">
+                                    <div>
+                                        <span class="block text-[10px] text-slate-400">Peso Prom.</span>
+                                        <span class="font-bold text-slate-900">${pProm.toFixed(0)} kg</span>
+                                    </div>
+                                    <div>
+                                        <span class="block text-[10px] text-slate-400">GDP Real</span>
+                                        <span class="font-bold text-emerald-700">${gdpLote.toFixed(2)} kg/d</span>
+                                    </div>
+                                    <div>
+                                        <span class="block text-[10px] text-slate-400">Meta Venta</span>
+                                        <span class="font-bold text-slate-700">${l.metaPeso} kg</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between pt-2 border-t border-slate-200/70">
+                                <button type="button" data-lid="${l.id}" class="btn-lote-to-solver text-xs font-bold text-forest-800 hover:text-forest-950 flex items-center gap-1">
+                                    <i data-lucide="calculator" class="w-3.5 h-3.5"></i> Formular Dieta
+                                </button>
+                                <button type="button" data-lid="${l.id}" class="btn-delete-lote text-xs text-slate-400 hover:text-red-600 p-1" title="Eliminar lote">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // Renderizar Tabla de Cabezas (SINIIGA)
+            const search = (document.getElementById('inv-search')?.value || '').toLowerCase();
+            const fLote = document.getElementById('inv-filter-lote')?.value || 'all';
+            const fStatus = document.getElementById('inv-filter-status')?.value || 'activo';
+            const loteMap = new Map(inventarioState.lotes.map(l => [l.id, l.nombre]));
+
+            const tbody = document.getElementById('inv-animales-tbody');
+            if (tbody) {
+                tbody.innerHTML = inventarioState.animales
+                    .filter(a => (fStatus === 'all' || a.estatus === fStatus) &&
+                                 (fLote === 'all' || a.loteId === fLote) &&
+                                 (`${a.siniiga} ${a.interno || ''}`.toLowerCase().includes(search)))
+                    .map(a => {
+                        const m = getAnimalMetrics(a);
+                        const gdpBadge = m.dias === 0 ? 'text-slate-400' : (m.gdp >= 1.2 ? 'text-emerald-700 font-extrabold' : 'text-amber-700 font-bold');
+                        return `
+                            <tr class="hover:bg-slate-50/80 transition-colors">
+                                <td class="py-3 px-4">
+                                    <span class="block font-bold text-slate-900">${a.siniiga}</span>
+                                    <span class="text-[11px] text-slate-500">${a.interno || 'Sin arete interno'}</span>
+                                </td>
+                                <td class="py-3 px-4 text-xs font-semibold text-slate-700">${loteMap.get(a.loteId) || 'Sin lote'}</td>
+                                <td class="py-3 px-4 hidden md:table-cell text-xs text-slate-600">${LABELS_SEXO[a.sexo] || a.sexo} • ${LABELS_RAZA[a.raza] || a.raza}</td>
+                                <td class="py-3 px-4 text-right text-slate-600">${m.pesoInicial.toFixed(1)} kg</td>
+                                <td class="py-3 px-4 text-right font-bold text-slate-900">${m.pesoActual.toFixed(1)} kg</td>
+                                <td class="py-3 px-4 text-center text-xs text-slate-600">${m.dias} d</td>
+                                <td class="py-3 px-4 text-right ${gdpBadge}">${m.dias > 0 ? m.gdp.toFixed(2) + ' kg/d' : 'Ingreso'}</td>
+                                <td class="py-3 px-4 text-center">
+                                    <div class="inline-flex items-center gap-1">
+                                        <button type="button" data-aid="${a.id}" class="btn-pesar-animal px-2.5 py-1 rounded-lg bg-forest-50 hover:bg-forest-100 text-forest-900 text-xs font-bold flex items-center gap-1" title="Registrar pesaje">
+                                            <i data-lucide="scale" class="w-3.5 h-3.5"></i> Pesar
+                                        </button>
+                                        <button type="button" data-aid="${a.id}" class="btn-edit-animal p-1.5 rounded-lg text-slate-500 hover:text-forest-800 hover:bg-slate-100" title="Editar">
+                                            <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                        </button>
+                                        <button type="button" data-aid="${a.id}" class="btn-del-animal p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50" title="Eliminar">
+                                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        `;
+                    }).join('');
+            }
+
+            // Renderizar Tabla Sanitaria
+            const sTbody = document.getElementById('inv-sanidad-tbody');
+            if (sTbody) {
+                sTbody.innerHTML = inventarioState.sanidad.map(s => {
+                    const isVencido = s.refuerzo && s.refuerzo <= hoyStr;
+                    const badge = s.estatus === 'pendiente'
+                        ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">Pendiente</span>'
+                        : isVencido
+                            ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-100 text-red-800">Refuerzo Hoy/Vencido</span>'
+                            : '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">Aplicado</span>';
+                    return `
+                        <tr class="hover:bg-slate-50/80">
+                            <td class="py-3 px-4 text-xs font-semibold text-slate-700">${s.fecha}</td>
+                            <td class="py-3 px-4 font-bold text-slate-900">${s.target}</td>
+                            <td class="py-3 px-4 text-slate-700">${s.producto}</td>
+                            <td class="py-3 px-4 text-xs text-slate-600">${s.refuerzo || '—'}</td>
+                            <td class="py-3 px-4">${badge}</td>
+                            <td class="py-3 px-4 text-right">
+                                <button type="button" data-sid="${s.id}" class="btn-del-sanidad text-slate-400 hover:text-red-600 p-1"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
         // -------------------------------------------------------------------
         // 9. EVENTOS DE INTERFAZ Y NAVEGACIÓN
         // -------------------------------------------------------------------
@@ -3831,12 +4382,250 @@ function buildFeasibleDiagnosisHTML(profile, rules, selected, sol, isLechero) {
                     btn.classList.remove('text-forest-100/80');
 
                     if (target === 'pastoreo') renderPastoreoModule();
+                    if (target === 'inventario') renderInventarioModule();
                     if (target === 'insumos') renderDatabaseTable();
                     if (target === 'reglas') {
                         renderReglasModule();
                         renderReglasMasterMatrix();
                     }
+// Eventos del Módulo Inventario de Ganado
+            document.querySelectorAll('.iview-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const v = btn.dataset.iview;
+                    document.querySelectorAll('.iview-btn').forEach(b => {
+                        b.classList.remove('bg-white', 'text-forest-900', 'shadow-sm');
+                        b.classList.add('text-slate-600');
+                    });
+                    btn.classList.add('bg-white', 'text-forest-900', 'shadow-sm');
+                    btn.classList.remove('text-slate-600');
+                    document.getElementById('inv-view-animales').classList.toggle('hidden', v !== 'animales');
+                    document.getElementById('inv-animales-filters').classList.toggle('hidden', v !== 'animales');
+                    document.getElementById('inv-view-sanidad').classList.toggle('hidden', v !== 'sanidad');
+                    document.getElementById('inv-sanidad-actions').classList.toggle('hidden', v !== 'sanidad');
+                });
+            });
 
+            ['inv-search', 'inv-filter-lote', 'inv-filter-status'].forEach(id => {
+                document.getElementById(id)?.addEventListener('input', renderInventarioModule);
+                document.getElementById(id)?.addEventListener('change', renderInventarioModule);
+            });
+
+            document.querySelectorAll('.btn-close-inv-modal').forEach(b => {
+                b.addEventListener('click', () => {
+                    ['modal-inv-lote', 'modal-inv-animal', 'modal-inv-pesaje', 'modal-inv-sanidad'].forEach(m => document.getElementById(m)?.classList.add('hidden'));
+                });
+            });
+
+            document.getElementById('btn-open-lote-modal')?.addEventListener('click', () => {
+                document.getElementById('form-inv-lote').reset();
+                document.getElementById('inv-lote-id').value = '';
+                document.getElementById('modal-inv-lote').classList.remove('hidden');
+            });
+
+            document.getElementById('form-inv-lote')?.addEventListener('submit', e => {
+                e.preventDefault();
+                inventarioState.lotes.push({
+                    id: 'lote_' + Date.now(),
+                    nombre: document.getElementById('inv-lote-nombre').value.trim(),
+                    etapa: document.getElementById('inv-lote-etapa').value,
+                    metaPeso: parseFloat(document.getElementById('inv-lote-meta-peso').value) || 520,
+                    notas: document.getElementById('inv-lote-notas').value.trim()
+                });
+                saveInventarioState();
+                renderInventarioModule();
+                document.getElementById('modal-inv-lote').classList.add('hidden');
+                showToast('Lote registrado correctamente');
+            });
+
+            document.getElementById('btn-open-animal-modal')?.addEventListener('click', () => {
+                document.getElementById('form-inv-animal').reset();
+                document.getElementById('inv-animal-id').value = '';
+                document.getElementById('modal-animal-title').textContent = 'Registrar Cabeza de Ganado';
+                document.getElementById('inv-animal-fecha').value = new Date().toISOString().split('T')[0];
+                document.getElementById('inv-animal-lote').innerHTML = inventarioState.lotes.map(l => `<option value="${l.id}">${l.nombre}</option>`).join('');
+                document.getElementById('modal-inv-animal').classList.remove('hidden');
+            });
+
+            document.getElementById('form-inv-animal')?.addEventListener('submit', e => {
+                e.preventDefault();
+                const editId = document.getElementById('inv-animal-id').value;
+                const fIng = document.getElementById('inv-animal-fecha').value;
+                const pIng = parseFloat(document.getElementById('inv-animal-peso-ini').value) || 300;
+                const payload = {
+                    siniiga: document.getElementById('inv-animal-siniiga').value.trim().toUpperCase(),
+                    interno: document.getElementById('inv-animal-interno').value.trim(),
+                    loteId: document.getElementById('inv-animal-lote').value,
+                    sexo: document.getElementById('inv-animal-sexo').value,
+                    raza: document.getElementById('inv-animal-raza').value,
+                    fechaIngreso: fIng,
+                    pesoIngreso: pIng,
+                    estatus: document.getElementById('inv-animal-estatus').value
+                };
+
+                if (editId) {
+                    const idx = inventarioState.animales.findIndex(a => a.id === editId);
+                    if (idx !== -1) {
+                        inventarioState.animales[idx] = { ...inventarioState.animales[idx], ...payload };
+                        if (inventarioState.animales[idx].pesajes?.length) {
+                            inventarioState.animales[idx].pesajes[0] = { fecha: fIng, peso: pIng };
+                        }
+                    }
+                } else {
+                    inventarioState.animales.unshift({
+                        id: 'ani_' + Date.now(),
+                        ...payload,
+                        pesajes: [{ fecha: fIng, peso: pIng }]
+                    });
+                }
+                saveInventarioState();
+                renderInventarioModule();
+                document.getElementById('modal-inv-animal').classList.add('hidden');
+                showToast('Cabeza guardada en inventario');
+            });
+
+            document.getElementById('tab-inventario')?.addEventListener('click', e => {
+                const toSolver = e.target.closest('.btn-lote-to-solver');
+                if (toSolver) {
+                    const lote = inventarioState.lotes.find(l => l.id === toSolver.dataset.lid);
+                    const cab = inventarioState.animales.filter(a => a.loteId === lote?.id && a.estatus === 'activo');
+                    if (lote) {
+                        const pesoProm = cab.length ? Math.round(cab.reduce((s, a) => s + getAnimalMetrics(a).pesoActual, 0) / cab.length) : 350;
+                        document.getElementById('animal-proposito').value = lote.etapa;
+                        document.getElementById('animal-peso').value = pesoProm;
+                        if (cab.length) {
+                            document.getElementById('animal-sexo').value = cab[0].sexo;
+                            document.getElementById('animal-raza').value = cab[0].raza;
+                            document.getElementById('lote-cabezas').value = cab.length;
+                        }
+                        calculateNutritionalRequirements(true);
+                        document.querySelector('[data-tab="formulacion"]')?.click();
+                        showToast(`Lote "${lote.nombre}" (${cab.length} cab, ${pesoProm} kg) cargado en el Formulador`);
+                    }
+                    return;
+                }
+
+                const delLote = e.target.closest('.btn-delete-lote');
+                if (delLote) {
+                    openConfirmModal('Eliminar lote', '¿Deseas eliminar este corral/lote?', () => {
+                        inventarioState.lotes = inventarioState.lotes.filter(l => l.id !== delLote.dataset.lid);
+                        saveInventarioState();
+                        renderInventarioModule();
+                    });
+                    return;
+                }
+
+                const pesarBtn = e.target.closest('.btn-pesar-animal');
+                if (pesarBtn) {
+                    const a = inventarioState.animales.find(x => x.id === pesarBtn.dataset.aid);
+                    if (!a) return;
+                    const m = getAnimalMetrics(a);
+                    document.getElementById('pesaje-animal-id').value = a.id;
+                    document.getElementById('pesaje-modal-title').textContent = `Pesaje: ${a.siniiga} (${a.interno || ''})`;
+                    document.getElementById('pesaje-modal-sub').textContent = `Peso actual: ${m.pesoActual.toFixed(1)} kg • GDP: ${m.gdp.toFixed(2)} kg/d`;
+                    document.getElementById('pesaje-fecha').value = new Date().toISOString().split('T')[0];
+                    document.getElementById('pesaje-peso').value = m.pesoActual;
+                    document.getElementById('pesaje-historial-list').innerHTML = m.sortedPesajes.map(p =>
+                        `<div class="py-1.5 flex justify-between"><span>${p.fecha}</span><strong>${Number(p.peso).toFixed(1)} kg</strong></div>`
+                    ).join('');
+                    document.getElementById('modal-inv-pesaje').classList.remove('hidden');
+                    return;
+                }
+
+                const editAni = e.target.closest('.btn-edit-animal');
+                if (editAni) {
+                    const a = inventarioState.animales.find(x => x.id === editAni.dataset.aid);
+                    if (!a) return;
+                    document.getElementById('inv-animal-lote').innerHTML = inventarioState.lotes.map(l => `<option value="${l.id}">${l.nombre}</option>`).join('');
+                    document.getElementById('inv-animal-id').value = a.id;
+                    document.getElementById('modal-animal-title').textContent = 'Editar Cabeza de Ganado';
+                    document.getElementById('inv-animal-siniiga').value = a.siniiga;
+                    document.getElementById('inv-animal-interno').value = a.interno || '';
+                    document.getElementById('inv-animal-lote').value = a.loteId;
+                    document.getElementById('inv-animal-sexo').value = a.sexo;
+                    document.getElementById('inv-animal-raza').value = a.raza;
+                    document.getElementById('inv-animal-fecha').value = a.fechaIngreso;
+                    document.getElementById('inv-animal-peso-ini').value = a.pesoIngreso;
+                    document.getElementById('inv-animal-estatus').value = a.estatus;
+                    document.getElementById('modal-inv-animal').classList.remove('hidden');
+                    return;
+                }
+
+                const delAni = e.target.closest('.btn-del-animal');
+                if (delAni) {
+                    openConfirmModal('Eliminar registro', '¿Borrar esta cabeza del inventario?', () => {
+                        inventarioState.animales = inventarioState.animales.filter(x => x.id !== delAni.dataset.aid);
+                        saveInventarioState();
+                        renderInventarioModule();
+                    });
+                    return;
+                }
+
+                const delSan = e.target.closest('.btn-del-sanidad');
+                if (delSan) {
+                    inventarioState.sanidad = inventarioState.sanidad.filter(s => s.id !== delSan.dataset.sid);
+                    saveInventarioState();
+                    renderInventarioModule();
+                }
+            });
+
+            document.getElementById('form-inv-pesaje')?.addEventListener('submit', e => {
+                e.preventDefault();
+                const a = inventarioState.animales.find(x => x.id === document.getElementById('pesaje-animal-id').value);
+                if (a) {
+                    a.pesajes = a.pesajes || [];
+                    a.pesajes.push({
+                        fecha: document.getElementById('pesaje-fecha').value,
+                        peso: parseFloat(document.getElementById('pesaje-peso').value)
+                    });
+                    saveInventarioState();
+                    renderInventarioModule();
+                    document.getElementById('modal-inv-pesaje').classList.add('hidden');
+                    showToast('Pesaje registrado y GDP actualizada');
+                }
+            });
+
+            document.getElementById('btn-open-sanidad-modal')?.addEventListener('click', () => {
+                document.getElementById('form-inv-sanidad').reset();
+                document.getElementById('sanidad-fecha').value = new Date().toISOString().split('T')[0];
+                const opts = [
+                    ...inventarioState.lotes.map(l => `<option value="Lote: ${l.nombre}">Lote: ${l.nombre}</option>`),
+                    ...inventarioState.animales.filter(a => a.estatus === 'activo').map(a => `<option value="Arete: ${a.siniiga}">Arete: ${a.siniiga}</option>`)
+                ];
+                document.getElementById('sanidad-target').innerHTML = opts.join('');
+                document.getElementById('modal-inv-sanidad').classList.remove('hidden');
+            });
+
+            document.getElementById('form-inv-sanidad')?.addEventListener('submit', e => {
+                e.preventDefault();
+                inventarioState.sanidad.unshift({
+                    id: 'san_' + Date.now(),
+                    target: document.getElementById('sanidad-target').value,
+                    producto: document.getElementById('sanidad-producto').value.trim(),
+                    fecha: document.getElementById('sanidad-fecha').value,
+                    refuerzo: document.getElementById('sanidad-refuerzo').value,
+                    estatus: document.getElementById('sanidad-estatus').value
+                });
+                saveInventarioState();
+                renderInventarioModule();
+                document.getElementById('modal-inv-sanidad').classList.add('hidden');
+                showToast('Evento sanitario guardado');
+            });
+
+            document.getElementById('btn-export-inventario')?.addEventListener('click', () => {
+                const loteMap = new Map(inventarioState.lotes.map(l => [l.id, l.nombre]));
+                const lines = ['SINIIGA,Arete Interno,Lote,Clase,Raza,Fecha Ingreso,Peso Ingreso (kg),Peso Actual (kg),Dias,GDP Real (kg/d),Estatus'];
+                inventarioState.animales.forEach(a => {
+                    const m = getAnimalMetrics(a);
+                    lines.push(`"${a.siniiga}","${a.interno || ''}","${loteMap.get(a.loteId) || ''}","${a.sexo}","${a.raza}",${a.fechaIngreso},${m.pesoInicial},${m.pesoActual},${m.dias},${m.gdp.toFixed(2)},${a.estatus}`);
+                });
+                const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `inventario_ganadopro_${new Date().toISOString().split('T')[0]}.csv`;
+                a.click();
+                URL.revokeObjectURL(url);
+            });
                     // Cerrar sidebar en móvil
                     document.getElementById('sidebar').classList.add('-translate-x-full');
                     document.getElementById('sidebar-backdrop').classList.add('hidden');
@@ -4545,12 +5334,14 @@ document.getElementById('btn-close-diag-2')?.addEventListener('click', closeDiag
         // Arranque inicial de la aplicación
         window.addEventListener('DOMContentLoaded', () => {
             loadLocalState();
+            loadInventarioLocal();
             calculateNutritionalRequirements(true);
             renderSolverIngredientsTable();
             renderDatabaseTable();
             renderReglasModule();
             renderReglasMasterMatrix();
             renderPastoreoModule();
+            renderInventarioModule();
             renderDietHistoryList();
             bindUIEvents();
             if (typeof lucide !== 'undefined') lucide.createIcons();
@@ -4563,6 +5354,30 @@ document.getElementById('btn-close-diag-2')?.addEventListener('click', closeDiag
     <!-- FIREBASE AUTH + FIRESTORE: SEGURIDAD Y SINCRONIZACIÓN EN TIEMPO REAL-->
     <!-- =================================================================== -->
     <script type="module">
+        const inventarioDocRef = doc(db, 'rancho_config', 'inventario');
+                window.syncInventarioToCloud = async (state) => {
+                    try {
+                        await setDoc(inventarioDocRef, { ...state, updatedAt: Date.now() });
+                    } catch (err) {
+                        console.warn('Error sincronizando inventario:', err);
+                    }
+                };
+                onSnapshot(inventarioDocRef, (snap) => {
+                    if (snap.exists() && Array.isArray(snap.data().lotes)) {
+                        isApplyingRemoteState = true;
+                        const data = snap.data();
+                        inventarioState = {
+                            lotes: data.lotes || [],
+                            animales: data.animales || [],
+                            sanidad: data.sanidad || []
+                        };
+                        localStorage.setItem(INVENTARIO_STORAGE_KEY, JSON.stringify(inventarioState));
+                        renderInventarioModule();
+                        isApplyingRemoteState = false;
+                    } else {
+                        window.syncInventarioToCloud(inventarioState);
+                    }
+                });
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
         import {
             getAuth,
