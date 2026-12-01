@@ -1634,16 +1634,233 @@
             </div>
         </section>
         
-        <section id="tab-gastos" class="tab-content hidden">
-            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-10 text-center max-w-xl mx-auto mt-8">
-                <div class="w-16 h-16 rounded-2xl bg-forest-50 text-forest-700 flex items-center justify-center mx-auto mb-4">
-                    <i data-lucide="wallet" class="w-8 h-8"></i>
+<!-- =================================================================== -->
+        <!-- MÓDULO 5: GASTOS, INVERSIONES Y PUNTO DE EQUILIBRIO                 -->
+        <!-- =================================================================== -->
+        <section id="tab-gastos" class="tab-content hidden space-y-6">
+            <!-- Encabezado -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Gastos, Inversiones y Punto de Equilibrio</h2>
+                    <p class="text-sm text-slate-500 mt-1">Control financiero por centro de costo (Engorde vs. Pie de Cría) y calculadora de rentabilidad.</p>
                 </div>
-                <span class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 mb-3">Módulo en Desarrollo</span>
-                <h2 class="text-2xl font-bold text-slate-900">Gastos, Inversiones y Punto de Equilibrio</h2>
-                <p class="text-sm text-slate-500 mt-2 leading-relaxed">
-                    Controla compras de insumos, medicamentos, mano de obra y calcula el costo real por kilogramo producido al cierre de cada ciclo de engorda.
-                </p>
+                <div class="flex flex-wrap items-center gap-2 no-print">
+                    <button type="button" onclick="exportarGastosCSV()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors">
+                        <i data-lucide="download" class="w-4 h-4"></i>
+                        <span>Exportar CSV</span>
+                    </button>
+                    <button type="button" onclick="abrirModalNuevoGasto()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-forest-900 hover:bg-forest-800 text-white text-xs font-bold shadow-sm transition-colors">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span>Registrar Gasto / Inversión</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- KPIs Financieros -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-xs font-semibold text-slate-500">Egreso Total Acumulado</span>
+                        <div class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center">
+                            <i data-lucide="wallet" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <div id="gas-kpi-total" class="text-2xl font-extrabold text-slate-900">$0</div>
+                    <p id="gas-kpi-movs" class="text-xs text-slate-500 mt-1">0 movimientos registrados</p>
+                </div>
+
+                <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-xs font-semibold text-slate-500">Gasto Operativo Engorde</span>
+                        <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center">
+                            <i data-lucide="beef" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <div id="gas-kpi-engorde" class="text-2xl font-extrabold text-amber-700">$0</div>
+                    <p class="text-xs text-slate-500 mt-1">Alimento, compra ganado y sanidad</p>
+                </div>
+
+                <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-xs font-semibold text-slate-500">Costo Hato Pie de Cría</span>
+                        <div class="w-8 h-8 rounded-lg bg-forest-50 text-forest-700 flex items-center justify-center">
+                            <i data-lucide="sprout" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <div id="gas-kpi-piecria" class="text-2xl font-extrabold text-forest-800">$0</div>
+                    <p id="gas-kpi-costo-vientre" class="text-xs text-slate-500 mt-1">$0 promedio por vientre</p>
+                </div>
+
+                <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-xs font-semibold text-slate-500">Inversión / Activos Fijos</span>
+                        <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center">
+                            <i data-lucide="landmark" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <div id="gas-kpi-inversion" class="text-2xl font-extrabold text-blue-700">$0</div>
+                    <p class="text-xs text-slate-500 mt-1">Corrales, cercos, equipo y vientres</p>
+                </div>
+            </div>
+
+            <!-- CALCULADORA DE PUNTO DE EQUILIBRIO (ENGORDE) -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                    <div>
+                        <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">
+                            <i data-lucide="calculator" class="w-4 h-4 text-forest-700"></i>
+                            <span>Simulador de Punto de Equilibrio (Ciclo de Engorde)</span>
+                        </h3>
+                        <p class="text-xs text-slate-500">Calcula el costo por kg producido y el precio mínimo de venta en pie para cubrir costos.</p>
+                    </div>
+                    <button type="button" onclick="cargarGastosEngordeAlSimulador()" class="px-3 py-1.5 rounded-xl bg-forest-50 hover:bg-forest-100 text-forest-900 text-xs font-bold self-start sm:self-auto">
+                        Traer Gastos de Engorde Registrados
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
+                    <div>
+                        <label class="block text-slate-600 font-semibold mb-1">Cabezas en Lote</label>
+                        <input type="number" id="pe-cabezas" value="20" min="1" oninput="calcularPuntoEquilibrio()" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-slate-600 font-semibold mb-1">Peso Inicial Prom. (kg)</label>
+                        <input type="number" id="pe-peso-ini" value="240" oninput="calcularPuntoEquilibrio()" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="block text-slate-600 font-semibold mb-1">Peso Final Venta (kg)</label>
+                        <input type="number" id="pe-peso-fin" value="510" oninput="calcularPuntoEquilibrio()" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="block text-slate-600 font-semibold mb-1">Costo Compra Ganado ($)</label>
+                        <input type="number" id="pe-costo-ganado" value="288000" oninput="calcularPuntoEquilibrio()" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="block text-slate-600 font-semibold mb-1">Gasto Alimento + Op. ($)</label>
+                        <input type="number" id="pe-costo-operativo" value="165000" oninput="calcularPuntoEquilibrio()" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+                    </div>
+                </div>
+
+                <!-- Resultados Punto de Equilibrio -->
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 pt-2">
+                    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                        <span class="text-[11px] font-semibold text-slate-500 block">Kg Totales Producidos</span>
+                        <span id="pe-res-kilos" class="text-lg font-extrabold text-slate-900">5,400 kg</span>
+                        <span id="pe-res-kilos-cab" class="text-[11px] text-slate-500 block">+270 kg / cabeza</span>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200">
+                        <span class="text-[11px] font-semibold text-amber-800 block">Costo por Kg Producido</span>
+                        <span id="pe-res-costo-kg" class="text-lg font-extrabold text-amber-900">$30.56 / kg</span>
+                        <span class="text-[11px] text-amber-700 block">Solo engorde (sin compra)</span>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-forest-50 border border-forest-200">
+                        <span class="text-[11px] font-semibold text-forest-800 block">Punto de Equilibrio (Venta)</span>
+                        <span id="pe-res-equilibrio" class="text-lg font-extrabold text-forest-900">$44.41 / kg</span>
+                        <span class="text-[11px] text-forest-700 block">Precio mínimo en báscula</span>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-blue-50/70 border border-blue-200">
+                        <span class="text-[11px] font-semibold text-blue-800 block">Utilidad Est. (a $54/kg)</span>
+                        <span id="pe-res-utilidad" class="text-lg font-extrabold text-blue-900">+$97,800</span>
+                        <span id="pe-res-utilidad-cab" class="text-[11px] text-blue-700 block">+$4,890 / cabeza</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TABLA DE MOVIMIENTOS (GASTOS E INVERSIONES) -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+                <div class="p-4 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                    <h3 class="font-bold text-slate-900 text-sm">Bitácora de Gastos e Inversiones</h3>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="gas-filter-centro" onchange="renderGastosTable()" class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white">
+                            <option value="all">Todos los centros de costo</option>
+                            <option value="Engorde">Lotes de Engorde</option>
+                            <option value="Pie de Cría">Ganado Pie de Cría</option>
+                            <option value="General">General / Infraestructura</option>
+                        </select>
+                        <select id="gas-filter-tipo" onchange="renderGastosTable()" class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white">
+                            <option value="all">Gastos e Inversiones</option>
+                            <option value="Gasto Operativo">Solo Gasto Operativo</option>
+                            <option value="Inversión">Solo Inversión / Activos</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                                <th class="py-3 px-4">Fecha</th>
+                                <th class="py-3 px-4">Concepto / Proveedor</th>
+                                <th class="py-3 px-4">Centro de Costo</th>
+                                <th class="py-3 px-4">Categoría</th>
+                                <th class="py-3 px-4">Tipo</th>
+                                <th class="py-3 px-4 text-right">Monto</th>
+                                <th class="py-3 px-4 text-center">Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody id="gas-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- MODAL NUEVO GASTO / INVERSIÓN -->
+            <div id="modal-nuevo-gasto" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
+                <form onsubmit="guardarNuevoGasto(event)" class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-xl">
+                    <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                        <h3 class="text-lg font-bold text-slate-900">Registrar Gasto o Inversión</h3>
+                        <button type="button" onclick="cerrarModalGasto()" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3 text-xs">
+                        <div>
+                            <label class="block text-slate-600 font-semibold mb-1">Fecha *</label>
+                            <input required type="date" id="new-gas-fecha" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+                        </div>
+                        <div>
+                            <label class="block text-slate-600 font-semibold mb-1">Monto ($) *</label>
+                            <input required type="number" step="0.01" min="0" id="new-gas-monto" placeholder="Ej. 14500" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-bold">
+                        </div>
+                        <div class="col-span-2">
+                            <label class="block text-slate-600 font-semibold mb-1">Concepto / Descripción *</label>
+                            <input required type="text" id="new-gas-concepto" placeholder="Ej. 3 ton Maíz Molido / Vacuna Derriengue / Bebedero" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+                        </div>
+                        <div>
+                            <label class="block text-slate-600 font-semibold mb-1">Centro de Costo *</label>
+                            <select id="new-gas-centro" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white">
+                                <option value="Engorde">Lotes de Engorde</option>
+                                <option value="Pie de Cría">Ganado Pie de Cría</option>
+                                <option value="General">General / Infraestructura</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-slate-600 font-semibold mb-1">Tipo de Egreso *</label>
+                            <select id="new-gas-tipo" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white">
+                                <option value="Gasto Operativo">Gasto Operativo</option>
+                                <option value="Inversión">Inversión (Activo / Vientre)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-slate-600 font-semibold mb-1">Categoría *</label>
+                            <select id="new-gas-categoria" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white">
+                                <option value="Alimento e Insumos">Alimento e Insumos</option>
+                                <option value="Compra de Ganado">Compra de Ganado</option>
+                                <option value="Sanidad y Medicamentos">Sanidad y Medicamentos</option>
+                                <option value="Mano de Obra">Mano de Obra</option>
+                                <option value="Infraestructura y Equipo">Infraestructura y Equipo</option>
+                                <option value="Combustible y Fletes">Combustible y Fletes</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-slate-600 font-semibold mb-1">Proveedor / Nota</label>
+                            <input type="text" id="new-gas-notas" placeholder="Opcional" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button type="button" onclick="cerrarModalGasto()" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold">Cancelar</button>
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-forest-900 hover:bg-forest-800 text-white text-xs font-bold">Guardar Movimiento</button>
+                    </div>
+                </form>
             </div>
         </section>
 
@@ -5809,6 +6026,196 @@
         };
 
         document.addEventListener('DOMContentLoaded', renderPieCriaTable);
+    </script>
+    <!-- LÓGICA DE GASTOS, INVERSIONES Y PUNTO DE EQUILIBRIO -->
+    <script>
+        const DEFAULT_GASTOS = [
+            { id: 'GAS-01', fecha: '2026-10-15', concepto: 'Compra de 20 becerros para engorda (240 kg prom)', centro: 'Engorde', tipo: 'Gasto Operativo', categoria: 'Compra de Ganado', monto: 288000, notas: 'Lote 1' },
+            { id: 'GAS-02', fecha: '2026-11-02', concepto: 'Insumos dieta: Maíz rolado, pasta de soya y minerales', centro: 'Engorde', tipo: 'Gasto Operativo', categoria: 'Alimento e Insumos', monto: 48500, notas: 'Forrajera Local' },
+            { id: 'GAS-03', fecha: '2026-11-10', concepto: 'Sales minerales y melaza para vientres en pastoreo', centro: 'Pie de Cría', tipo: 'Gasto Operativo', categoria: 'Alimento e Insumos', monto: 6200, notas: '5 vacas + vaquilla' },
+            { id: 'GAS-04', fecha: '2026-11-18', concepto: 'Bacterina 8 vías, desparasitante y vitaminas ADE', centro: 'Pie de Cría', tipo: 'Gasto Operativo', categoria: 'Sanidad y Medicamentos', monto: 3400, notas: 'Veterinaria' },
+            { id: 'GAS-05', fecha: '2026-11-25', concepto: 'Rehabilitación de comederos y bebedero automático', centro: 'General', tipo: 'Inversión', categoria: 'Infraestructura y Equipo', monto: 18500, notas: 'Corral Norte' }
+        ];
+
+        let gastosData = JSON.parse(localStorage.getItem('ganadopro_gastos')) || DEFAULT_GASTOS;
+
+        function saveGastosStorage() {
+            localStorage.setItem('ganadopro_gastos', JSON.stringify(gastosData));
+        }
+
+        function formatMXN(num) {
+            return '$' + Number(num || 0).toLocaleString('es-MX', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+        }
+
+        window.renderGastosTable = function() {
+            const tbody = document.getElementById('gas-tbody');
+            if (!tbody) return;
+
+            const filterCentro = document.getElementById('gas-filter-centro').value;
+            const filterTipo = document.getElementById('gas-filter-tipo').value;
+
+            // Calcular KPIs totales
+            const totalGeneral = gastosData.reduce((acc, g) => acc + Number(g.monto || 0), 0);
+            const totalEngorde = gastosData.filter(g => g.centro === 'Engorde' && g.tipo === 'Gasto Operativo').reduce((acc, g) => acc + Number(g.monto || 0), 0);
+            const totalPieCria = gastosData.filter(g => g.centro === 'Pie de Cría' && g.tipo === 'Gasto Operativo').reduce((acc, g) => acc + Number(g.monto || 0), 0);
+            const totalInversion = gastosData.filter(g => g.tipo === 'Inversión').reduce((acc, g) => acc + Number(g.monto || 0), 0);
+
+            document.getElementById('gas-kpi-total').textContent = formatMXN(totalGeneral);
+            document.getElementById('gas-kpi-movs').textContent = `${gastosData.length} movimientos registrados`;
+            document.getElementById('gas-kpi-engorde').textContent = formatMXN(totalEngorde);
+            document.getElementById('gas-kpi-piecria').textContent = formatMXN(totalPieCria);
+            document.getElementById('gas-kpi-inversion').textContent = formatMXN(totalInversion);
+
+            // Costo promedio por vientre (toma el total de vacas/vaquillas de pieCriaData si existe)
+            const numVientres = (typeof pieCriaData !== 'undefined')
+                ? pieCriaData.filter(a => a.categoria === 'Vaca' || a.categoria === 'Vaquilla').length
+                : 6;
+            const costoPorVientre = numVientres > 0 ? (totalPieCria / numVientres) : 0;
+            document.getElementById('gas-kpi-costo-vientre').textContent = `${formatMXN(costoPorVientre)} prom. / vientre (${numVientres})`;
+
+            // Filtrar lista
+            const filtrados = gastosData
+                .filter(g => filterCentro === 'all' || g.centro === filterCentro)
+                .filter(g => filterTipo === 'all' || g.tipo === filterTipo)
+                .sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
+
+            if (filtrados.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-slate-400 text-xs">No hay movimientos registrados con este filtro.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtrados.map(g => {
+                const badgeCentro = g.centro === 'Engorde' ? 'bg-amber-100 text-amber-800'
+                                  : g.centro === 'Pie de Cría' ? 'bg-forest-100 text-forest-900'
+                                  : 'bg-slate-100 text-slate-700';
+                const badgeTipo = g.tipo === 'Inversión' ? 'bg-blue-100 text-blue-800' : 'bg-slate-100 text-slate-600';
+
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-3 px-4 text-xs font-mono text-slate-600">${g.fecha}</td>
+                        <td class="py-3 px-4">
+                            <div class="font-semibold text-slate-900 text-xs">${g.concepto}</div>
+                            ${g.notas ? `<div class="text-[11px] text-slate-400">${g.notas}</div>` : ''}
+                        </td>
+                        <td class="py-3 px-4"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${badgeCentro}">${g.centro}</span></td>
+                        <td class="py-3 px-4 text-xs text-slate-600">${g.categoria}</td>
+                        <td class="py-3 px-4"><span class="px-2 py-0.5 rounded-md text-[11px] font-semibold ${badgeTipo}">${g.tipo}</span></td>
+                        <td class="py-3 px-4 text-right font-extrabold text-slate-900 text-xs">${formatMXN(g.monto)}</td>
+                        <td class="py-3 px-4 text-center">
+                            <button type="button" onclick="eliminarGasto('${g.id}')" class="p-1 text-slate-400 hover:text-red-600" title="Eliminar">✕</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        };
+
+        window.calcularPuntoEquilibrio = function() {
+            const cabezas = Number(document.getElementById('pe-cabezas').value) || 1;
+            const pesoIni = Number(document.getElementById('pe-peso-ini').value) || 0;
+            const pesoFin = Number(document.getElementById('pe-peso-fin').value) || 0;
+            const costoGanado = Number(document.getElementById('pe-costo-ganado').value) || 0;
+            const costoOperativo = Number(document.getElementById('pe-costo-operativo').value) || 0;
+
+            const gananciaPorCab = Math.max(0, pesoFin - pesoIni);
+            const kilosProducidosTot = gananciaPorCab * cabezas;
+            const kilosTotalesVenta = pesoFin * cabezas;
+            const costoTotalCiclo = costoGanado + costoOperativo;
+
+            const costoKgProducido = kilosProducidosTot > 0 ? (costoOperativo / kilosProducidosTot) : 0;
+            const precioEquilibrio = kilosTotalesVenta > 0 ? (costoTotalCiclo / kilosTotalesVenta) : 0;
+
+            // Referencia de venta a $54/kg en pie
+            const ingresoEstimado = kilosTotalesVenta * 54;
+            const utilidadEstimada = ingresoEstimado - costoTotalCiclo;
+
+            document.getElementById('pe-res-kilos').textContent = `${kilosProducidosTot.toLocaleString('es-MX')} kg`;
+            document.getElementById('pe-res-kilos-cab').textContent = `+${gananciaPorCab} kg / cabeza`;
+            document.getElementById('pe-res-costo-kg').textContent = `$${costoKgProducido.toFixed(2)} / kg`;
+            document.getElementById('pe-res-equilibrio').textContent = `$${precioEquilibrio.toFixed(2)} / kg`;
+
+            const utilEl = document.getElementById('pe-res-utilidad');
+            utilEl.textContent = (utilidadEstimada >= 0 ? '+' : '') + formatMXN(utilidadEstimada);
+            utilEl.className = utilidadEstimada >= 0 ? 'text-lg font-extrabold text-emerald-700' : 'text-lg font-extrabold text-red-600';
+            document.getElementById('pe-res-utilidad-cab').textContent = `${formatMXN(utilidadEstimada / cabezas)} / cabeza`;
+        };
+
+        window.cargarGastosEngordeAlSimulador = function() {
+            const compra = gastosData
+                .filter(g => g.centro === 'Engorde' && g.categoria === 'Compra de Ganado')
+                .reduce((acc, g) => acc + Number(g.monto || 0), 0);
+            const operativo = gastosData
+                .filter(g => g.centro === 'Engorde' && g.categoria !== 'Compra de Ganado')
+                .reduce((acc, g) => acc + Number(g.monto || 0), 0);
+
+            document.getElementById('pe-costo-ganado').value = compra;
+            document.getElementById('pe-costo-operativo').value = operativo;
+            calcularPuntoEquilibrio();
+        };
+
+        window.abrirModalNuevoGasto = function() {
+            document.getElementById('new-gas-fecha').value = new Date().toISOString().split('T')[0];
+            const modal = document.getElementById('modal-nuevo-gasto');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.cerrarModalGasto = function() {
+            const modal = document.getElementById('modal-nuevo-gasto');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        window.guardarNuevoGasto = function(e) {
+            e.preventDefault();
+            const nuevo = {
+                id: 'GAS-' + Date.now(),
+                fecha: document.getElementById('new-gas-fecha').value,
+                concepto: document.getElementById('new-gas-concepto').value.trim(),
+                centro: document.getElementById('new-gas-centro').value,
+                tipo: document.getElementById('new-gas-tipo').value,
+                categoria: document.getElementById('new-gas-categoria').value,
+                monto: Number(document.getElementById('new-gas-monto').value) || 0,
+                notas: document.getElementById('new-gas-notas').value.trim()
+            };
+            gastosData.push(nuevo);
+            saveGastosStorage();
+            renderGastosTable();
+            e.target.reset();
+            cerrarModalGasto();
+        };
+
+        window.eliminarGasto = function(id) {
+            gastosData = gastosData.filter(g => g.id !== id);
+            saveGastosStorage();
+            renderGastosTable();
+        };
+
+        window.exportarGastosCSV = function() {
+            const headers = ['Fecha', 'Concepto', 'Centro de Costo', 'Tipo', 'Categoria', 'Monto', 'Notas'];
+            const rows = gastosData.map(g => [
+                g.fecha,
+                `"${(g.concepto || '').replace(/"/g, '""')}"`,
+                g.centro,
+                g.tipo,
+                g.categoria,
+                g.monto,
+                `"${(g.notas || '').replace(/"/g, '""')}"`
+            ]);
+            const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `GanadoPro_Gastos_${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            renderGastosTable();
+            calcularPuntoEquilibrio();
+        });
     </script>
 </body>
 </html>
