@@ -1219,6 +1219,18 @@
         <!-- MÓDULO 4: INVENTARIO DE GANADO Y CONTROL DE LOTES                   -->
         <!-- =================================================================== -->
         <section id="tab-inventario" class="tab-content hidden space-y-6">
+            <!-- SELECTOR DE MODO: ENGORDE VS PIE DE CRÍA -->
+            <div class="bg-white rounded-2xl p-2 shadow-sm border border-slate-200/80 inline-flex flex-wrap gap-1 no-print">
+                <button type="button" id="btn-mode-engorde" onclick="switchInventarioMode('engorde')" class="px-4 py-2 rounded-xl text-xs font-bold bg-forest-900 text-white shadow-sm transition-all">
+                    Lotes de Engorde
+                </button>
+                <button type="button" id="btn-mode-piecria" onclick="switchInventarioMode('piecria')" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition-all">
+                    Ganado de Pie de Cría (8)
+                </button>
+            </div>
+
+            <!-- CONTENEDOR 1: ENGORDE (TU CÓDIGO ACTUAL INTACTO) -->
+            <div id="wrapper-engorde-content" class="space-y-6">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                     <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Inventario y Control de Lotes</h2>
@@ -1359,6 +1371,168 @@
                         <tbody id="inv-sanidad-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
                     </table>
                 </div>
+            </div>
+                </div>
+            <!-- FIN CONTENEDOR 1: ENGORDE -->
+
+            <!-- CONTENEDOR 2: GANADO DE PIE DE CRÍA -->
+            <div id="wrapper-piecria-content" class="hidden space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Hato de Pie de Cría</h2>
+                        <p class="text-sm text-slate-500 mt-1">Control individual de vientres, genealogía, partos, destetes, preñeces y calendario sanitario.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="abrirModalNuevoPieCria()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-forest-900 hover:bg-forest-800 text-white text-xs font-bold shadow-sm transition-colors">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                            <span>Registrar Vientre / Cría</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- KPIs Pie de Cría -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+                        <span class="text-xs font-semibold text-slate-500">Total Hato Pie Cría</span>
+                        <div id="pc-kpi-total" class="text-2xl font-extrabold text-slate-900 mt-1">8</div>
+                        <p class="text-xs text-slate-500 mt-1">Vientres, vaquillas y crías</p>
+                    </div>
+                    <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+                        <span class="text-xs font-semibold text-slate-500">Vientres Activos</span>
+                        <div id="pc-kpi-vacas" class="text-2xl font-extrabold text-forest-900 mt-1">6</div>
+                        <p class="text-xs text-slate-500 mt-1">5 vacas + 1 vaquilla</p>
+                    </div>
+                    <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+                        <span class="text-xs font-semibold text-slate-500">Preñadas</span>
+                        <div id="pc-kpi-prenadas" class="text-2xl font-extrabold text-emerald-700 mt-1">2</div>
+                        <p class="text-xs text-slate-500 mt-1">Gestación confirmada</p>
+                    </div>
+                    <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+                        <span class="text-xs font-semibold text-slate-500">Crías al Pie</span>
+                        <div id="pc-kpi-crias" class="text-2xl font-extrabold text-blue-700 mt-1">2</div>
+                        <p class="text-xs text-slate-500 mt-1">1 becerro, 1 becerra</p>
+                    </div>
+                </div>
+
+                <!-- Tabla Pie de Cría -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+                    <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                        <h3 class="font-bold text-slate-900 text-sm">Padrón Individual de Pie de Cría</h3>
+                        <select id="pc-filter-cat" onchange="renderPieCriaTable()" class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white">
+                            <option value="all">Todas las categorías</option>
+                            <option value="Vaca">Vacas</option>
+                            <option value="Vaquilla">Vaquillas</option>
+                            <option value="Becerro">Becerros</option>
+                            <option value="Becerra">Becerras</option>
+                        </select>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                                    <th class="py-3 px-4">Arete / Nombre</th>
+                                    <th class="py-3 px-4">Categoría / Raza</th>
+                                    <th class="py-3 px-4">Padres (Genealogía)</th>
+                                    <th class="py-3 px-4 text-center">Peso Nacer / Destete</th>
+                                    <th class="py-3 px-4 text-center">Partos</th>
+                                    <th class="py-3 px-4">Estado / Prob. Parto</th>
+                                    <th class="py-3 px-4 text-center">Ficha</th>
+                                </tr>
+                            </thead>
+                            <tbody id="pc-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MODAL FICHA INDIVIDUAL Y VACUNAS PIE DE CRÍA -->
+            <div id="modal-pc-ficha" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
+                <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-5 shadow-xl">
+                    <div class="flex justify-between items-start border-b border-slate-100 pb-3">
+                        <div>
+                            <h3 id="pc-ficha-titulo" class="text-xl font-bold text-slate-900">Nombre Animal</h3>
+                            <p id="pc-ficha-sub" class="text-xs text-slate-500 mt-0.5">Arete • Raza</p>
+                        </div>
+                        <button type="button" onclick="cerrarModalPieCria()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100">✕</button>
+                    </div>
+
+                    <div id="pc-ficha-detalles" class="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-slate-50 p-4 rounded-xl text-xs"></div>
+
+                    <!-- Actualizar Reproducción / Destete -->
+                    <div class="border border-slate-200 rounded-xl p-4 space-y-3">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">Actualizar Reproducción / Destete</h4>
+                        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs">
+                            <div>
+                                <label class="block text-slate-500 mb-1">Estado Reprod.</label>
+                                <select id="pc-edit-estado" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white">
+                                    <option value="Vacía">Vacía</option>
+                                    <option value="Servida">Servida</option>
+                                    <option value="Preñada">Preñada</option>
+                                    <option value="Lactando">Lactando</option>
+                                    <option value="N/A">N/A (Cría)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-slate-500 mb-1">Fecha Preñez</label>
+                                <input type="date" id="pc-edit-prenez" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5">
+                            </div>
+                            <div>
+                                <label class="block text-slate-500 mb-1">N° Partos</label>
+                                <input type="number" id="pc-edit-partos" min="0" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5">
+                            </div>
+                            <div>
+                                <label class="block text-slate-500 mb-1">Peso Destete (kg)</label>
+                                <input type="number" id="pc-edit-destete" placeholder="Ej. 205" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5">
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <button type="button" onclick="guardarCambiosFichaPC()" class="px-3.5 py-1.5 rounded-lg bg-forest-900 hover:bg-forest-800 text-white text-xs font-bold">Guardar Datos</button>
+                        </div>
+                    </div>
+
+                    <!-- Vacunas -->
+                    <div class="space-y-2">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">Historial de Vacunas</h4>
+                        <ul id="pc-ficha-vacunas" class="divide-y divide-slate-100 border border-slate-200 rounded-xl text-xs"></ul>
+                        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 pt-1">
+                            <input type="text" id="pc-vac-nombre" placeholder="Vacuna (ej. Derriengue)" class="sm:col-span-2 rounded-lg border border-slate-300 px-3 py-1.5 text-xs">
+                            <input type="date" id="pc-vac-fecha" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs">
+                            <button type="button" onclick="agregarVacunaPC()" class="rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold py-1.5">+ Vacuna</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MODAL NUEVO REGISTRO PIE DE CRÍA -->
+            <div id="modal-pc-nuevo" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
+                <form onsubmit="guardarNuevoAnimalPC(event)" class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-xl">
+                    <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                        <h3 class="text-lg font-bold text-slate-900">Registrar en Pie de Cría</h3>
+                        <button type="button" onclick="document.getElementById('modal-pc-nuevo').classList.add('hidden'); document.getElementById('modal-pc-nuevo').classList.remove('flex');" class="text-slate-400">✕</button>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3 text-xs">
+                        <div><label class="block text-slate-600 mb-1">Arete SINIIGA *</label><input required id="new-pc-arete" placeholder="MX-26..." class="w-full rounded-lg border border-slate-300 px-3 py-1.5"></div>
+                        <div><label class="block text-slate-600 mb-1">Nombre *</label><input required id="new-pc-nombre" placeholder="Ej. Lucero" class="w-full rounded-lg border border-slate-300 px-3 py-1.5"></div>
+                        <div>
+                            <label class="block text-slate-600 mb-1">Categoría *</label>
+                            <select id="new-pc-cat" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 bg-white">
+                                <option value="Becerro">Becerro (Cría Macho)</option>
+                                <option value="Becerra">Becerra (Cría Hembra)</option>
+                                <option value="Vaquilla">Vaquilla</option>
+                                <option value="Vaca">Vaca</option>
+                            </select>
+                        </div>
+                        <div><label class="block text-slate-600 mb-1">Raza / Cruza *</label><input required id="new-pc-raza" value="Cruza Gir x Brahman" class="w-full rounded-lg border border-slate-300 px-3 py-1.5"></div>
+                        <div><label class="block text-slate-600 mb-1">Fecha Nacimiento</label><input type="date" id="new-pc-nac" class="w-full rounded-lg border border-slate-300 px-3 py-1.5"></div>
+                        <div><label class="block text-slate-600 mb-1">Peso al Nacer (kg)</label><input type="number" id="new-pc-pnacer" placeholder="34" class="w-full rounded-lg border border-slate-300 px-3 py-1.5"></div>
+                        <div><label class="block text-slate-600 mb-1">Padre</label><input id="new-pc-padre" placeholder="Semental..." class="w-full rounded-lg border border-slate-300 px-3 py-1.5"></div>
+                        <div><label class="block text-slate-600 mb-1">Madre</label><input id="new-pc-madre" placeholder="Vaca..." class="w-full rounded-lg border border-slate-300 px-3 py-1.5"></div>
+                    </div>
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button type="button" onclick="document.getElementById('modal-pc-nuevo').classList.add('hidden'); document.getElementById('modal-pc-nuevo').classList.remove('flex');" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold">Cancelar</button>
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-forest-900 text-white text-xs font-bold">Guardar Registro</button>
+                    </div>
+                </form>
             </div>
         </section>
         
@@ -5218,6 +5392,209 @@
             document.getElementById('results-section').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
             showToast('Dieta cargada en el visualizador');
         });
+    </script>
+    <!-- LÓGICA DE GANADO DE PIE DE CRÍA -->
+    <script>
+        const DEFAULT_PIE_CRIA = [
+            { id: 'VAC-01', arete: 'MX-250101', nombre: 'Vaca 1 (Simmental)', categoria: 'Vaca', raza: 'Simmental', fechaNac: '2021-03-10', pesoNacer: 38, pesoDestete: 210, padre: 'Semental Simmental', madre: 'Vaca Base', partos: 2, estado: 'Preñada', fechaPrenez: '2026-04-20', vacunas: [{ nombre: 'Derriengue', fecha: '2026-06-01' }] },
+            { id: 'VAC-02', arete: 'MX-250102', nombre: 'Vaca 2 (Suiza)', categoria: 'Vaca', raza: 'Suiza Americana', fechaNac: '2020-11-05', pesoNacer: 36, pesoDestete: 205, padre: 'Semental Suizo', madre: 'Vaca Base', partos: 3, estado: 'Lactando', fechaPrenez: '', vacunas: [] },
+            { id: 'VAC-03', arete: 'MX-250103', nombre: 'Vaca 3 (Gir x Brahman)', categoria: 'Vaca', raza: 'Cruza Gir x Brahman', fechaNac: '2021-08-22', pesoNacer: 34, pesoDestete: 195, padre: 'Toro Gir', madre: 'Vaca Brahman', partos: 2, estado: 'Preñada', fechaPrenez: '2026-06-10', vacunas: [] },
+            { id: 'VAC-04', arete: 'MX-250104', nombre: 'Vaca 4 (Gir x Brahman)', categoria: 'Vaca', raza: 'Cruza Gir x Brahman', fechaNac: '2022-01-14', pesoNacer: 35, pesoDestete: 198, padre: 'Toro Gir', madre: 'Vaca Brahman', partos: 1, estado: 'Vacía', fechaPrenez: '', vacunas: [] },
+            { id: 'VAC-05', arete: 'MX-250105', nombre: 'Vaca 5 (Gir x Brahman)', categoria: 'Vaca', raza: 'Cruza Gir x Brahman', fechaNac: '2022-02-02', pesoNacer: 33, pesoDestete: 190, padre: 'Toro Gir', madre: 'Vaca Brahman', partos: 1, estado: 'Lactando', fechaPrenez: '', vacunas: [] },
+            { id: 'VAQ-01', arete: 'MX-250201', nombre: 'Vaquilla 1', categoria: 'Vaquilla', raza: 'Cruza Gir x Brahman', fechaNac: '2024-09-12', pesoNacer: 32, pesoDestete: 185, padre: 'Toro Gir', madre: 'VAC-03', partos: 0, estado: 'Vacía', fechaPrenez: '', vacunas: [] },
+            { id: 'BEC-01', arete: 'MX-260301', nombre: 'Becerro 1', categoria: 'Becerro', raza: 'Cruza Gir x Brahman', fechaNac: '2026-07-18', pesoNacer: 35, pesoDestete: null, padre: 'Semental Gir', madre: 'VAC-02', partos: 0, estado: 'N/A', fechaPrenez: '', vacunas: [] },
+            { id: 'BEC-02', arete: 'MX-260302', nombre: 'Becerra 1', categoria: 'Becerra', raza: 'Cruza Gir x Brahman', fechaNac: '2026-08-05', pesoNacer: 31, pesoDestete: null, padre: 'Semental Brahman', madre: 'VAC-05', partos: 0, estado: 'N/A', fechaPrenez: '', vacunas: [] }
+        ];
+
+        let pieCriaData = JSON.parse(localStorage.getItem('ganadopro_pie_cria')) || DEFAULT_PIE_CRIA;
+        let selectedPCId = null;
+
+        function savePieCriaStorage() {
+            localStorage.setItem('ganadopro_pie_cria', JSON.stringify(pieCriaData));
+        }
+
+        function calcProbParto(fechaPrenez) {
+            if (!fechaPrenez) return '—';
+            const d = new Date(fechaPrenez + 'T00:00:00');
+            d.setDate(d.getDate() + 283);
+            return d.toISOString().split('T')[0];
+        }
+
+        window.switchInventarioMode = function(mode) {
+            const engordeDiv = document.getElementById('wrapper-engorde-content');
+            const pieCriaDiv = document.getElementById('wrapper-piecria-content');
+            const btnEngorde = document.getElementById('btn-mode-engorde');
+            const btnPieCria = document.getElementById('btn-mode-piecria');
+
+            if (mode === 'engorde') {
+                engordeDiv.classList.remove('hidden');
+                pieCriaDiv.classList.add('hidden');
+                btnEngorde.className = 'px-4 py-2 rounded-xl text-xs font-bold bg-forest-900 text-white shadow-sm transition-all';
+                btnPieCria.className = 'px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition-all';
+            } else {
+                engordeDiv.classList.add('hidden');
+                pieCriaDiv.classList.remove('hidden');
+                btnPieCria.className = 'px-4 py-2 rounded-xl text-xs font-bold bg-forest-900 text-white shadow-sm transition-all';
+                btnEngorde.className = 'px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition-all';
+                renderPieCriaTable();
+            }
+        };
+
+        window.renderPieCriaTable = function() {
+            const tbody = document.getElementById('pc-tbody');
+            const filter = document.getElementById('pc-filter-cat').value;
+            if (!tbody) return;
+
+            document.getElementById('btn-mode-piecria').textContent = `Ganado de Pie de Cría (${pieCriaData.length})`;
+            document.getElementById('pc-kpi-total').textContent = pieCriaData.length;
+            document.getElementById('pc-kpi-vacas').textContent = pieCriaData.filter(a => a.categoria === 'Vaca' || a.categoria === 'Vaquilla').length;
+            document.getElementById('pc-kpi-prenadas').textContent = pieCriaData.filter(a => a.estado === 'Preñada').length;
+            document.getElementById('pc-kpi-crias').textContent = pieCriaData.filter(a => a.categoria === 'Becerro' || a.categoria === 'Becerra').length;
+
+            const filtered = filter === 'all' ? pieCriaData : pieCriaData.filter(a => a.categoria === filter);
+            tbody.innerHTML = filtered.map(a => {
+                const badge = a.estado === 'Preñada' ? 'bg-emerald-100 text-emerald-800'
+                            : a.estado === 'Lactando' ? 'bg-blue-100 text-blue-800'
+                            : 'bg-slate-100 text-slate-700';
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-3 px-4">
+                            <div class="font-bold text-slate-900">${a.nombre}</div>
+                            <div class="text-xs text-slate-500">${a.arete}</div>
+                        </td>
+                        <td class="py-3 px-4">
+                            <div class="font-semibold text-slate-800">${a.categoria}</div>
+                            <div class="text-xs text-slate-500">${a.raza}</div>
+                        </td>
+                        <td class="py-3 px-4 text-xs text-slate-600">
+                            <div><strong>P:</strong> ${a.padre || '—'}</div>
+                            <div><strong>M:</strong> ${a.madre || '—'}</div>
+                        </td>
+                        <td class="py-3 px-4 text-center text-xs">
+                            <span class="font-semibold">${a.pesoNacer ? a.pesoNacer + ' kg' : '—'}</span> / 
+                            <span class="font-semibold text-forest-800">${a.pesoDestete ? a.pesoDestete + ' kg' : 'Pend.'}</span>
+                        </td>
+                        <td class="py-3 px-4 text-center font-bold text-slate-800">${a.partos}</td>
+                        <td class="py-3 px-4">
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${badge}">${a.estado}</span>
+                            ${a.fechaPrenez ? `<div class="text-[11px] text-slate-500 mt-0.5">Parto: ${calcProbParto(a.fechaPrenez)}</div>` : ''}
+                        </td>
+                        <td class="py-3 px-4 text-center">
+                            <button type="button" onclick="abrirFichaPieCria('${a.id}')" class="px-3 py-1 rounded-lg bg-forest-50 hover:bg-forest-100 text-forest-900 text-xs font-bold">Abrir Ficha</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        };
+
+        window.abrirFichaPieCria = function(id) {
+            const animal = pieCriaData.find(a => a.id === id);
+            if (!animal) return;
+            selectedPCId = id;
+
+            document.getElementById('pc-ficha-titulo').textContent = animal.nombre;
+            document.getElementById('pc-ficha-sub').textContent = `${animal.arete} • ${animal.categoria} • ${animal.raza}`;
+            document.getElementById('pc-ficha-detalles').innerHTML = `
+                <div><span class="text-slate-500 block">Nacimiento</span><strong>${animal.fechaNac || '—'}</strong></div>
+                <div><span class="text-slate-500 block">Peso Nacer</span><strong>${animal.pesoNacer ? animal.pesoNacer + ' kg' : '—'}</strong></div>
+                <div><span class="text-slate-500 block">Peso Destete</span><strong>${animal.pesoDestete ? animal.pesoDestete + ' kg' : 'Pendiente'}</strong></div>
+                <div><span class="text-slate-500 block">Padre</span><strong>${animal.padre || '—'}</strong></div>
+                <div><span class="text-slate-500 block">Madre</span><strong>${animal.madre || '—'}</strong></div>
+                <div><span class="text-slate-500 block">Prob. Parto</span><strong>${calcProbParto(animal.fechaPrenez)}</strong></div>
+            `;
+
+            document.getElementById('pc-edit-estado').value = animal.estado;
+            document.getElementById('pc-edit-prenez').value = animal.fechaPrenez || '';
+            document.getElementById('pc-edit-partos').value = animal.partos;
+            document.getElementById('pc-edit-destete').value = animal.pesoDestete || '';
+
+            renderVacunasFicha(animal);
+            const modal = document.getElementById('modal-pc-ficha');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        function renderVacunasFicha(animal) {
+            const ul = document.getElementById('pc-ficha-vacunas');
+            if (!animal.vacunas || animal.vacunas.length === 0) {
+                ul.innerHTML = `<li class="p-3 text-slate-400">Sin vacunas registradas aún.</li>`;
+                return;
+            }
+            ul.innerHTML = animal.vacunas.map(v => `
+                <li class="p-2.5 flex justify-between">
+                    <span class="font-semibold text-slate-800">${v.nombre}</span>
+                    <span class="text-slate-500">${v.fecha}</span>
+                </li>
+            `).join('');
+        }
+
+        window.guardarCambiosFichaPC = function() {
+            const idx = pieCriaData.findIndex(a => a.id === selectedPCId);
+            if (idx === -1) return;
+            pieCriaData[idx].estado = document.getElementById('pc-edit-estado').value;
+            pieCriaData[idx].fechaPrenez = document.getElementById('pc-edit-prenez').value;
+            pieCriaData[idx].partos = Number(document.getElementById('pc-edit-partos').value || 0);
+            const dest = document.getElementById('pc-edit-destete').value;
+            pieCriaData[idx].pesoDestete = dest ? Number(dest) : null;
+
+            savePieCriaStorage();
+            renderPieCriaTable();
+            abrirFichaPieCria(selectedPCId);
+        };
+
+        window.agregarVacunaPC = function() {
+            const nombre = document.getElementById('pc-vac-nombre').value.trim();
+            const fecha = document.getElementById('pc-vac-fecha').value;
+            if (!nombre || !fecha) return;
+            const idx = pieCriaData.findIndex(a => a.id === selectedPCId);
+            if (idx === -1) return;
+
+            pieCriaData[idx].vacunas.push({ nombre, fecha });
+            savePieCriaStorage();
+            document.getElementById('pc-vac-nombre').value = '';
+            renderVacunasFicha(pieCriaData[idx]);
+        };
+
+        window.cerrarModalPieCria = function() {
+            const modal = document.getElementById('modal-pc-ficha');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        window.abrirModalNuevoPieCria = function() {
+            const modal = document.getElementById('modal-pc-nuevo');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.guardarNuevoAnimalPC = function(e) {
+            e.preventDefault();
+            const nuevo = {
+                id: 'PC-' + Date.now(),
+                arete: document.getElementById('new-pc-arete').value.trim(),
+                nombre: document.getElementById('new-pc-nombre').value.trim(),
+                categoria: document.getElementById('new-pc-cat').value,
+                raza: document.getElementById('new-pc-raza').value.trim(),
+                fechaNac: document.getElementById('new-pc-nac').value,
+                pesoNacer: Number(document.getElementById('new-pc-pnacer').value) || null,
+                pesoDestete: null,
+                padre: document.getElementById('new-pc-padre').value.trim(),
+                madre: document.getElementById('new-pc-madre').value.trim(),
+                partos: 0,
+                estado: 'Vacía',
+                fechaPrenez: '',
+                vacunas: []
+            };
+            pieCriaData.push(nuevo);
+            savePieCriaStorage();
+            renderPieCriaTable();
+            e.target.reset();
+            const modal = document.getElementById('modal-pc-nuevo');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        document.addEventListener('DOMContentLoaded', renderPieCriaTable);
     </script>
 </body>
 </html>
