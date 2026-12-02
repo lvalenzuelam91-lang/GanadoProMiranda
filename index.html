@@ -5961,7 +5961,7 @@
         let historialDietasPorLote = JSON.parse(localStorage.getItem('ganadopro_hist_dietas_lote')) || {};
         let selectedPCId = null;
 
-        // 2. SINCRONIZACIÓN CON FIREBASE FIRESTORE (NUBE + RESPALDO LOCAL)
+        // 2. SINCRONIZACIÓN CON FIREBASE FIRESTORE
         function iniciarSincronizacionFirestore() {
             const fb = window.gpFirestore;
             if (!fb || !fb.db) {
@@ -5969,7 +5969,6 @@
                 return;
             }
 
-            // Escuchar cambios en tiempo real: Pie de Cría
             fb.onSnapshot(fb.collection(fb.db, 'ganadopro_pie_cria'), (snap) => {
                 if (!snap.empty) {
                     pieCriaData = snap.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -5977,23 +5976,21 @@
                     renderPieCriaTable();
                     renderRentabilidadLotes();
                 } else {
-                    // Subir inventario inicial la primera vez
                     pieCriaData.forEach(item => syncDocFirestore('ganadopro_pie_cria', item.id, item));
                 }
             });
 
-            // Escuchar cambios en tiempo real: Gastos
             fb.onSnapshot(fb.collection(fb.db, 'ganadopro_gastos'), (snap) => {
                 if (!snap.empty) {
                     gastosData = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                     localStorage.setItem('ganadopro_gastos', JSON.stringify(gastosData));
                     renderGastosTable();
+                    renderRentabilidadLotes();
                 } else {
                     gastosData.forEach(item => syncDocFirestore('ganadopro_gastos', item.id, item));
                 }
             });
 
-            // Escuchar cambios en tiempo real: Ciclos Cerrados
             fb.onSnapshot(fb.collection(fb.db, 'ganadopro_ciclos_cerrados'), (snap) => {
                 if (!snap.empty) {
                     ciclosCerradosData = snap.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -6028,102 +6025,89 @@
             if (itemModificado) syncDocFirestore('ganadopro_pie_cria', itemModificado.id, itemModificado);
         }
 
-       function saveGastosStorage(itemModificado) {
+        function saveGastosStorage(itemModificado) {
             localStorage.setItem('ganadopro_gastos', JSON.stringify(gastosData));
             if (itemModificado) syncDocFirestore('ganadopro_gastos', itemModificado.id, itemModificado);
         }
 
-        // 3. CAMBIO DE MODO: ENGORDE VS PIE DE CRÍA
+        // 3. SELECTOR MODO INVENTARIO (ENGORDE VS PIE DE CRÍA)
         function switchInventarioMode(mode) {
-            const btnEngorde = document.getElementById('btn-mode-engorde');
-            const btnPieCria = document.getElementById('btn-mode-piecria');
-            const wrapEngorde = document.getElementById('wrapper-engorde-content');
-            const wrapPieCria = document.getElementById('wrapper-piecria-content');
+            const btnEng = document.getElementById('btn-mode-engorde');
+            const btnPc = document.getElementById('btn-mode-piecria');
+            const wrapEng = document.getElementById('wrapper-engorde-content');
+            const wrapPc = document.getElementById('wrapper-piecria-content');
 
             if (mode === 'piecria') {
-                btnPieCria.className = 'px-4 py-2 rounded-xl text-xs font-bold bg-forest-900 text-white shadow-sm transition-all';
-                btnEngorde.className = 'px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition-all';
-                wrapEngorde.classList.add('hidden');
-                wrapPieCria.classList.remove('hidden');
+                btnPc.className = 'px-4 py-2 rounded-xl text-xs font-bold bg-forest-900 text-white shadow-sm transition-all';
+                btnEng.className = 'px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition-all';
+                wrapEng.classList.add('hidden');
+                wrapPc.classList.remove('hidden');
                 renderPieCriaTable();
             } else {
-                btnEngorde.className = 'px-4 py-2 rounded-xl text-xs font-bold bg-forest-900 text-white shadow-sm transition-all';
-                btnPieCria.className = 'px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition-all';
-                wrapPieCria.classList.add('hidden');
-                wrapEngorde.classList.remove('hidden');
+                btnEng.className = 'px-4 py-2 rounded-xl text-xs font-bold bg-forest-900 text-white shadow-sm transition-all';
+                btnPc.className = 'px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition-all';
+                wrapPc.classList.add('hidden');
+                wrapEng.classList.remove('hidden');
             }
         }
 
-        // 4. CÁLCULO DE FECHA PROBABLE DE PARTO (283 DÍAS DE GESTACIÓN)
-        function calcularProbableParto(fechaPrenez) {
-            if (!fechaPrenez) return '—';
+        // 4. PIE DE CRÍA: RENDERIZADO, FICHA INDIVIDUAL, PARTOS Y VACUNAS
+        function calcProbParto(fechaPrenez) {
+            if (!fechaPrenez) return '';
             const d = new Date(fechaPrenez + 'T00:00:00');
-            if (isNaN(d.getTime())) return '—';
+            if (isNaN(d.getTime())) return '';
             d.setDate(d.getDate() + 283);
             return d.toISOString().split('T')[0];
         }
 
-        // 5. RENDERIZADO DE TABLA Y KPIs DE PIE DE CRÍA
         function renderPieCriaTable() {
             const tbody = document.getElementById('pc-tbody');
             if (!tbody) return;
+            const filter = document.getElementById('pc-filter-cat')?.value || 'all';
 
-            const filterCat = document.getElementById('pc-filter-cat')?.value || 'all';
+            const vacas = pieCriaData.filter(x => x.categoria === 'Vaca' || x.categoria === 'Vaquilla').length;
+            const prenadas = pieCriaData.filter(x => x.estado === 'Preñada').length;
+            const crias = pieCriaData.filter(x => x.categoria === 'Becerro' || x.categoria === 'Becerra').length;
 
-            // Actualizar KPIs
-            const vacas = pieCriaData.filter(a => a.categoria === 'Vaca').length;
-            const vaquillas = pieCriaData.filter(a => a.categoria === 'Vaquilla').length;
-            const prenadas = pieCriaData.filter(a => a.estado === 'Preñada').length;
-            const crias = pieCriaData.filter(a => a.categoria === 'Becerro' || a.categoria === 'Becerra').length;
+            if (document.getElementById('pc-kpi-total')) document.getElementById('pc-kpi-total').textContent = pieCriaData.length;
+            if (document.getElementById('pc-kpi-vacas')) document.getElementById('pc-kpi-vacas').textContent = vacas;
+            if (document.getElementById('pc-kpi-prenadas')) document.getElementById('pc-kpi-prenadas').textContent = prenadas;
+            if (document.getElementById('pc-kpi-crias')) document.getElementById('pc-kpi-crias').textContent = crias;
 
-            document.getElementById('pc-kpi-total').textContent = pieCriaData.length;
-            document.getElementById('pc-kpi-vacas').textContent = vacas + vaquillas;
-            document.getElementById('pc-kpi-prenadas').textContent = prenadas;
-            document.getElementById('pc-kpi-crias').textContent = crias;
-
-            const btnTab = document.getElementById('btn-mode-piecria');
-            if (btnTab) btnTab.textContent = `Ganado de Pie de Cría (${pieCriaData.length})`;
-
-            const filtered = pieCriaData.filter(a => filterCat === 'all' || a.categoria === filterCat);
-
-            if (filtered.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-xs text-slate-400">No hay animales registrados en esta categoría.</td></tr>`;
-                return;
-            }
-
-            tbody.innerHTML = filtered.map(a => {
-                const probParto = a.estado === 'Preñada' && a.fechaPrenez ? `Parto est: ${calcularProbableParto(a.fechaPrenez)}` : '';
-                let badgeEstado = 'bg-slate-100 text-slate-700';
-                if (a.estado === 'Preñada') badgeEstado = 'bg-emerald-100 text-emerald-800';
-                else if (a.estado === 'Lactando') badgeEstado = 'bg-blue-100 text-blue-800';
-                else if (a.estado === 'Servida') badgeEstado = 'bg-amber-100 text-amber-800';
+            const filtrados = pieCriaData.filter(a => filter === 'all' || a.categoria === filter);
+            tbody.innerHTML = filtrados.map(a => {
+                const prob = calcProbParto(a.fechaPrenez);
+                const badgeCls = a.estado === 'Preñada' ? 'bg-emerald-100 text-emerald-800'
+                    : a.estado === 'Lactando' ? 'bg-blue-100 text-blue-800'
+                    : a.estado === 'Vacía' ? 'bg-amber-100 text-amber-800'
+                    : 'bg-slate-100 text-slate-600';
 
                 return `
                     <tr class="hover:bg-slate-50/80 transition-colors">
                         <td class="py-3 px-4">
                             <span class="font-bold text-slate-900">${a.nombre}</span>
-                            <span class="block text-xs text-slate-500">Arete: ${a.arete || 'S/N'}</span>
+                            <span class="block text-xs text-slate-500">${a.arete}</span>
                         </td>
-                        <td class="py-3 px-4">
-                            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-forest-50 text-forest-900">${a.categoria}</span>
-                            <span class="block text-xs text-slate-600 mt-0.5">${a.raza}</span>
+                        <td class="py-3 px-4 text-xs">
+                            <span class="font-bold text-forest-900">${a.categoria}</span>
+                            <span class="block text-slate-500">${a.raza}</span>
                         </td>
                         <td class="py-3 px-4 text-xs text-slate-600">
                             <div><strong>P:</strong> ${a.padre || '—'}</div>
                             <div><strong>M:</strong> ${a.madre || '—'}</div>
                         </td>
                         <td class="py-3 px-4 text-center text-xs">
-                            <span class="font-semibold text-slate-800">${a.pesoNacer ? a.pesoNacer + ' kg' : '—'}</span> /
-                            <span class="font-bold text-forest-900">${a.pesoDestete ? a.pesoDestete + ' kg' : 'Pend.'}</span>
+                            <span>${a.pesoNacer ? a.pesoNacer + ' kg' : '—'}</span> /
+                            <span class="font-bold">${a.pesoDestete ? a.pesoDestete + ' kg' : 'Pend.'}</span>
                         </td>
                         <td class="py-3 px-4 text-center font-bold text-slate-800">${a.partos || 0}</td>
-                        <td class="py-3 px-4">
-                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${badgeEstado}">${a.estado || 'N/A'}</span>
-                            ${probParto ? `<span class="block text-[11px] font-semibold text-emerald-700 mt-0.5">${probParto}</span>` : ''}
+                        <td class="py-3 px-4 text-xs">
+                            <span class="px-2.5 py-0.5 rounded-full font-bold ${badgeCls}">${a.estado}</span>
+                            ${prob ? `<span class="block text-[11px] text-emerald-700 font-semibold mt-0.5">Parto est: ${prob}</span>` : ''}
                         </td>
                         <td class="py-3 px-4 text-center">
-                            <button type="button" onclick="abrirFichaPieCria('${a.id}')" class="px-3 py-1.5 rounded-lg bg-forest-900 hover:bg-forest-800 text-white text-xs font-bold transition-colors">
-                                Ver Ficha
+                            <button type="button" onclick="abrirFichaPieCria('${a.id}')" class="px-3 py-1.5 rounded-lg bg-forest-50 hover:bg-forest-100 text-forest-900 text-xs font-bold">
+                                Ver / Editar
                             </button>
                         </td>
                     </tr>
@@ -6131,11 +6115,10 @@
             }).join('');
         }
 
-        // 6. MODALES DE PIE DE CRÍA (NUEVO Y FICHA INDIVIDUAL)
         function abrirModalNuevoPieCria() {
-            const modal = document.getElementById('modal-pc-nuevo');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
+            const m = document.getElementById('modal-pc-nuevo');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
         }
 
         function guardarNuevoAnimalPC(e) {
@@ -6150,8 +6133,8 @@
                 pesoNacer: parseFloat(document.getElementById('new-pc-pnacer').value) || null,
                 pesoDestete: null,
                 lecheProm: null,
-                padre: document.getElementById('new-pc-padre').value.trim() || 'Desconocido',
-                madre: document.getElementById('new-pc-madre').value.trim() || 'Desconocida',
+                padre: document.getElementById('new-pc-padre').value.trim(),
+                madre: document.getElementById('new-pc-madre').value.trim(),
                 partos: 0,
                 estado: 'Vacía',
                 fechaPrenez: '',
@@ -6161,10 +6144,9 @@
             pieCriaData.push(nuevo);
             savePieCriaStorage(nuevo);
             renderPieCriaTable();
-            const modal = document.getElementById('modal-pc-nuevo');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-            e.target.reset();
+            const m = document.getElementById('modal-pc-nuevo');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
             showToast('Animal registrado en Pie de Cría');
         }
 
@@ -6174,8 +6156,7 @@
             selectedPCId = id;
 
             document.getElementById('pc-ficha-titulo').textContent = a.nombre;
-            document.getElementById('pc-ficha-sub').textContent = `Arete: ${a.arete || 'S/N'} • ${a.categoria} • ${a.raza}`;
-
+            document.getElementById('pc-ficha-sub').textContent = `${a.arete} • ${a.categoria} • ${a.raza}`;
             document.getElementById('pc-edit-nombre').value = a.nombre || '';
             document.getElementById('pc-edit-arete').value = a.arete || '';
             document.getElementById('pc-edit-cat').value = a.categoria || 'Vaca';
@@ -6186,42 +6167,30 @@
             document.getElementById('pc-edit-leche').value = a.lecheProm || '';
             document.getElementById('pc-edit-padre').value = a.padre || '';
             document.getElementById('pc-edit-madre').value = a.madre || '';
-
             document.getElementById('pc-edit-estado').value = a.estado || 'Vacía';
             document.getElementById('pc-edit-prenez').value = a.fechaPrenez || '';
             document.getElementById('pc-edit-partos').value = a.partos || 0;
 
-            const probBadge = document.getElementById('pc-ficha-prob-parto');
-            probBadge.textContent = a.estado === 'Preñada' && a.fechaPrenez
-                ? `Probable parto: ${calcularProbableParto(a.fechaPrenez)}`
-                : 'Sin gestación activa';
+            const prob = calcProbParto(a.fechaPrenez);
+            document.getElementById('pc-ficha-prob-parto').textContent = prob ? `Fecha probable parto: ${prob}` : 'Sin fecha de parto';
 
-            const secPartos = document.getElementById('pc-seccion-partos');
-            if (a.categoria === 'Becerro') {
-                secPartos.classList.add('hidden');
-            } else {
-                secPartos.classList.remove('hidden');
-                renderHistorialPartosPC(a);
-            }
-
+            renderHistorialPartosPC(a);
             renderVacunasPC(a);
 
-            const modal = document.getElementById('modal-pc-ficha');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
+            const m = document.getElementById('modal-pc-ficha');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
         }
 
         function cerrarModalPieCria() {
-            const modal = document.getElementById('modal-pc-ficha');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-            selectedPCId = null;
+            const m = document.getElementById('modal-pc-ficha');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
         }
 
         function guardarCambiosFichaPC() {
             const a = pieCriaData.find(x => x.id === selectedPCId);
             if (!a) return;
-
             a.nombre = document.getElementById('pc-edit-nombre').value.trim();
             a.arete = document.getElementById('pc-edit-arete').value.trim();
             a.categoria = document.getElementById('pc-edit-cat').value;
@@ -6238,7 +6207,7 @@
 
             savePieCriaStorage(a);
             renderPieCriaTable();
-            abrirFichaPieCria(a.id);
+            cerrarModalPieCria();
             showToast('Ficha actualizada correctamente');
         }
 
@@ -6246,17 +6215,17 @@
             const tbody = document.getElementById('pc-partos-tbody');
             const partos = a.historialPartos || [];
             if (partos.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="6" class="py-3 px-3 text-center text-slate-400">Sin partos detallados aún.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="6" class="py-3 px-3 text-center text-slate-400">Sin partos detallados registrados aún.</td></tr>`;
                 return;
             }
             tbody.innerHTML = partos.map((p, idx) => `
                 <tr>
-                    <td class="py-2 px-3 font-semibold text-slate-900">#${idx + 1} • ${p.cria}</td>
+                    <td class="py-2 px-3 font-semibold">${p.cria}</td>
                     <td class="py-2 px-3">${p.fecha}</td>
                     <td class="py-2 px-3 text-center">${p.sexo}</td>
-                    <td class="py-2 px-3 text-right">${p.pesoNacer ? p.pesoNacer + ' kg' : '—'}</td>
-                    <td class="py-2 px-3 text-right font-bold text-forest-900">${p.pesoDestete ? p.pesoDestete + ' kg' : 'Pend.'}</td>
-                    <td class="py-2 px-3 text-right text-slate-500">—</td>
+                    <td class="py-2 px-3 text-right">${p.pNacer || '—'} kg</td>
+                    <td class="py-2 px-3 text-right font-bold">${p.pDestete || '—'} kg</td>
+                    <td class="py-2 px-3 text-right text-slate-500">#${idx + 1}</td>
                 </tr>
             `).join('');
         }
@@ -6266,22 +6235,20 @@
             if (!a) return;
             const cria = document.getElementById('pc-parto-cria').value.trim();
             const fecha = document.getElementById('pc-parto-fecha').value;
-            if (!cria || !fecha) {
-                showToast('Ingresa el arete/nombre de la cría y la fecha');
-                return;
-            }
+            if (!cria || !fecha) return showToast('Ingresa nombre/arete de la cría y fecha');
             if (!a.historialPartos) a.historialPartos = [];
             a.historialPartos.push({
                 cria,
                 fecha,
                 sexo: document.getElementById('pc-parto-sexo').value,
-                pesoNacer: parseFloat(document.getElementById('pc-parto-pnacer').value) || null,
-                pesoDestete: parseFloat(document.getElementById('pc-parto-pdestete').value) || null
+                pNacer: parseFloat(document.getElementById('pc-parto-pnacer').value) || null,
+                pDestete: parseFloat(document.getElementById('pc-parto-pdestete').value) || null
             });
             a.partos = Math.max(a.partos || 0, a.historialPartos.length);
+            document.getElementById('pc-edit-partos').value = a.partos;
             savePieCriaStorage(a);
+            renderHistorialPartosPC(a);
             renderPieCriaTable();
-            abrirFichaPieCria(a.id);
             showToast('Parto agregado al historial');
         }
 
@@ -6289,11 +6256,11 @@
             const ul = document.getElementById('pc-ficha-vacunas');
             const vacs = a.vacunas || [];
             if (vacs.length === 0) {
-                ul.innerHTML = `<li class="py-2.5 px-3 text-slate-400">Sin vacunas registradas.</li>`;
+                ul.innerHTML = `<li class="p-3 text-center text-slate-400">Sin vacunas registradas.</li>`;
                 return;
             }
             ul.innerHTML = vacs.map(v => `
-                <li class="py-2 px-3 flex justify-between items-center">
+                <li class="px-3 py-2 flex justify-between items-center">
                     <span class="font-semibold text-slate-800">${v.nombre}</span>
                     <span class="text-slate-500">${v.fecha}</span>
                 </li>
@@ -6304,8 +6271,8 @@
             const a = pieCriaData.find(x => x.id === selectedPCId);
             if (!a) return;
             const nombre = document.getElementById('pc-vac-nombre').value.trim();
-            const fecha = document.getElementById('pc-vac-fecha').value || new Date().toISOString().split('T')[0];
-            if (!nombre) return;
+            const fecha = document.getElementById('pc-vac-fecha').value;
+            if (!nombre || !fecha) return showToast('Ingresa vacuna y fecha');
             if (!a.vacunas) a.vacunas = [];
             a.vacunas.push({ nombre, fecha });
             savePieCriaStorage(a);
@@ -6314,9 +6281,362 @@
             showToast('Vacuna registrada');
         }
 
-        // Inicializar renderizado y sincronización
-        renderPieCriaTable();
-        iniciarSincronizacionFirestore();
+        // 5. GASTOS, INVERSIONES, RENTABILIDAD Y PUNTO DE EQUILIBRIO
+        function abrirModalNuevoGasto() {
+            const sel = document.getElementById('new-gas-centro');
+            if (sel && typeof inventarioState !== 'undefined' && inventarioState.lotes) {
+                sel.innerHTML = inventarioState.lotes.map(l => `<option value="${l.nombre}">${l.nombre}</option>`).join('') +
+                    `<option value="Pie de Cría">Ganado Pie de Cría (Hato)</option>
+                     <option value="General">General / Infraestructura</option>`;
+            }
+            document.getElementById('new-gas-fecha').value = new Date().toISOString().split('T')[0];
+            const m = document.getElementById('modal-nuevo-gasto');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+
+        function cerrarModalGasto() {
+            const m = document.getElementById('modal-nuevo-gasto');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        function guardarNuevoGasto(e) {
+            e.preventDefault();
+            const nuevo = {
+                id: 'GAS-' + Date.now(),
+                fecha: document.getElementById('new-gas-fecha').value,
+                monto: parseFloat(document.getElementById('new-gas-monto').value) || 0,
+                concepto: document.getElementById('new-gas-concepto').value.trim(),
+                centro: document.getElementById('new-gas-centro').value,
+                tipo: document.getElementById('new-gas-tipo').value,
+                categoria: document.getElementById('new-gas-categoria').value,
+                notas: document.getElementById('new-gas-notas').value.trim()
+            };
+            gastosData.unshift(nuevo);
+            saveGastosStorage(nuevo);
+            renderGastosTable();
+            renderRentabilidadLotes();
+            cerrarModalGasto();
+            showToast('Movimiento financiero registrado');
+        }
+
+        function eliminarGasto(id) {
+            gastosData = gastosData.filter(g => g.id !== id);
+            localStorage.setItem('ganadopro_gastos', JSON.stringify(gastosData));
+            deleteDocFirestore('ganadopro_gastos', id);
+            renderGastosTable();
+            renderRentabilidadLotes();
+            showToast('Registro eliminado');
+        }
+
+        function renderGastosTable() {
+            const tbody = document.getElementById('gas-tbody');
+            if (!tbody) return;
+
+            const fCentro = document.getElementById('gas-filter-centro')?.value || 'all';
+            const fTipo = document.getElementById('gas-filter-tipo')?.value || 'all';
+
+            let total = 0, engorde = 0, pieCria = 0, inversion = 0;
+            gastosData.forEach(g => {
+                const m = Number(g.monto) || 0;
+                total += m;
+                if (g.tipo === 'Inversión') inversion += m;
+                else if (g.centro === 'Pie de Cría') pieCria += m;
+                else if (g.centro !== 'General') engorde += m;
+            });
+
+            if (document.getElementById('gas-kpi-total')) document.getElementById('gas-kpi-total').textContent = `$${total.toLocaleString('es-MX')}`;
+            if (document.getElementById('gas-kpi-movs')) document.getElementById('gas-kpi-movs').textContent = `${gastosData.length} movimientos registrados`;
+            if (document.getElementById('gas-kpi-engorde')) document.getElementById('gas-kpi-engorde').textContent = `$${engorde.toLocaleString('es-MX')}`;
+            if (document.getElementById('gas-kpi-piecria')) document.getElementById('gas-kpi-piecria').textContent = `$${pieCria.toLocaleString('es-MX')}`;
+            if (document.getElementById('gas-kpi-inversion')) document.getElementById('gas-kpi-inversion').textContent = `$${inversion.toLocaleString('es-MX')}`;
+
+            const filtrados = gastosData.filter(g => {
+                const matchCentro = fCentro === 'all'
+                    || (fCentro === 'Engorde' && g.centro !== 'Pie de Cría' && g.centro !== 'General')
+                    || g.centro === fCentro;
+                const matchTipo = fTipo === 'all' || g.tipo === fTipo;
+                return matchCentro && matchTipo;
+            });
+
+            tbody.innerHTML = filtrados.map(g => `
+                <tr class="hover:bg-slate-50/80">
+                    <td class="py-3 px-4 text-xs text-slate-600">${g.fecha}</td>
+                    <td class="py-3 px-4 font-semibold text-slate-900">${g.concepto}<span class="block text-[11px] font-normal text-slate-400">${g.notas || ''}</span></td>
+                    <td class="py-3 px-4 text-xs font-bold text-forest-900">${g.centro}</td>
+                    <td class="py-3 px-4 text-xs text-slate-600">${g.categoria}</td>
+                    <td class="py-3 px-4 text-xs"><span class="px-2 py-0.5 rounded-full font-bold ${g.tipo === 'Inversión' ? 'bg-blue-100 text-blue-800' : 'bg-amber-100 text-amber-800'}">${g.tipo}</span></td>
+                    <td class="py-3 px-4 text-right font-extrabold text-slate-900">$${Number(g.monto).toLocaleString('es-MX')}</td>
+                    <td class="py-3 px-4 text-center">
+                        <button type="button" onclick="eliminarGasto('${g.id}')" class="text-slate-400 hover:text-red-600 text-xs font-bold">Eliminar</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function calcularPuntoEquilibrio() {
+            const cab = Math.max(1, parseFloat(document.getElementById('pe-cabezas')?.value) || 20);
+            const pIni = parseFloat(document.getElementById('pe-peso-ini')?.value) || 240;
+            const pFin = parseFloat(document.getElementById('pe-peso-fin')?.value) || 510;
+            const cGan = parseFloat(document.getElementById('pe-costo-ganado')?.value) || 0;
+            const cOp = parseFloat(document.getElementById('pe-costo-operativo')?.value) || 0;
+
+            const kgGanadosCab = Math.max(1, pFin - pIni);
+            const kgTotalesProd = kgGanadosCab * cab;
+            const kgTotalesVenta = pFin * cab;
+            const costoKgProd = cOp / kgTotalesProd;
+            const pEquilibrio = (cGan + cOp) / kgTotalesVenta;
+            const utilidad = (kgTotalesVenta * 54) - (cGan + cOp);
+
+            if (document.getElementById('pe-res-kilos')) document.getElementById('pe-res-kilos').textContent = `${kgTotalesProd.toLocaleString('es-MX')} kg`;
+            if (document.getElementById('pe-res-kilos-cab')) document.getElementById('pe-res-kilos-cab').textContent = `+${kgGanadosCab} kg / cabeza`;
+            if (document.getElementById('pe-res-costo-kg')) document.getElementById('pe-res-costo-kg').textContent = `$${costoKgProd.toFixed(2)} / kg`;
+            if (document.getElementById('pe-res-equilibrio')) document.getElementById('pe-res-equilibrio').textContent = `$${pEquilibrio.toFixed(2)} / kg`;
+            if (document.getElementById('pe-res-utilidad')) document.getElementById('pe-res-utilidad').textContent = `${utilidad >= 0 ? '+' : ''}$${Math.round(utilidad).toLocaleString('es-MX')}`;
+            if (document.getElementById('pe-res-utilidad-cab')) document.getElementById('pe-res-utilidad-cab').textContent = `${utilidad >= 0 ? '+' : ''}$${Math.round(utilidad / cab).toLocaleString('es-MX')} / cabeza`;
+        }
+
+        function cargarGastosEngordeAlSimulador() {
+            let compra = 0, op = 0;
+            gastosData.forEach(g => {
+                if (g.centro !== 'Pie de Cría' && g.centro !== 'General') {
+                    if (g.categoria === 'Compra de Ganado') compra += Number(g.monto) || 0;
+                    else op += Number(g.monto) || 0;
+                }
+            });
+            document.getElementById('pe-costo-ganado').value = compra;
+            document.getElementById('pe-costo-operativo').value = op;
+            calcularPuntoEquilibrio();
+            showToast('Gastos de engorde cargados al simulador');
+        }
+
+        function renderRentabilidadLotes() {
+            const tbody = document.getElementById('rentabilidad-lotes-tbody');
+            if (!tbody || typeof inventarioState === 'undefined') return;
+            const precioVenta = parseFloat(document.getElementById('rent-precio-venta')?.value) || 54;
+
+            const lotes = inventarioState.lotes || [];
+            tbody.innerHTML = lotes.map(lote => {
+                const animales = (inventarioState.animales || []).filter(a => a.loteId === lote.id && a.estatus === 'activo');
+                const cab = animales.length;
+                const biomasa = animales.reduce((acc, a) => acc + getAnimalMetrics(a).pesoAct, 0);
+                const gasto = gastosData.filter(g => g.centro === lote.nombre).reduce((acc, g) => acc + (Number(g.monto) || 0), 0);
+                const pEq = biomasa > 0 ? (gasto / biomasa) : 0;
+                const valVenta = biomasa * precioVenta;
+                const util = valVenta - gasto;
+
+                return `
+                    <tr class="hover:bg-slate-50/80">
+                        <td class="py-3 px-4 font-bold text-slate-900">${lote.nombre}</td>
+                        <td class="py-3 px-4 text-center font-semibold">${cab}</td>
+                        <td class="py-3 px-4 text-right">${biomasa.toLocaleString('es-MX')} kg</td>
+                        <td class="py-3 px-4 text-right font-semibold text-amber-800">$${gasto.toLocaleString('es-MX')}</td>
+                        <td class="py-3 px-4 text-right font-bold">$${pEq.toFixed(2)}/kg</td>
+                        <td class="py-3 px-4 text-right font-semibold text-forest-900">$${Math.round(valVenta).toLocaleString('es-MX')}</td>
+                        <td class="py-3 px-4 text-right font-extrabold ${util >= 0 ? 'text-emerald-700' : 'text-red-600'}">${util >= 0 ? '+' : ''}$${Math.round(util).toLocaleString('es-MX')}</td>
+                        <td class="py-3 px-4 text-center">
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${util >= 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}">
+                                ${util >= 0 ? 'Rentable' : 'Bajo Costo'}
+                            </span>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function exportarGastosCSV() {
+            let csv = 'Fecha,Concepto,Centro de Costo,Categoria,Tipo,Monto\n';
+            gastosData.forEach(g => {
+                csv += `"${g.fecha}","${g.concepto}","${g.centro}","${g.categoria}","${g.tipo}",${g.monto}\n`;
+            });
+            downloadCSVFile(csv, `GanadoPro_Gastos_${new Date().toISOString().slice(0, 10)}.csv`);
+        }
+
+        // 6. TRAZABILIDAD DE LOTE Y CIERRE DE CICLOS
+        function renderTrazabilidadLote() {
+            const sel = document.getElementById('traza-lote-select');
+            if (!sel) return;
+            const loteNombre = sel.value;
+            const timeline = document.getElementById('traza-dietas-timeline');
+            const listaGastos = document.getElementById('traza-gastos-lista');
+            const totalGastosEl = document.getElementById('traza-gastos-total');
+
+            const hist = historialDietasPorLote[loteNombre] || [];
+            if (timeline) {
+                timeline.innerHTML = hist.length === 0
+                    ? `<p class="text-xs text-slate-400">Sin cambios de dieta registrados para este lote.</p>`
+                    : hist.map(h => `
+                        <div class="p-3 rounded-xl bg-white border border-slate-200 flex justify-between items-center text-xs">
+                            <div>
+                                <span class="font-bold text-forest-900">${h.etapa} • ${h.dieta}</span>
+                                <span class="block text-slate-500">${h.fecha} • Peso: ${h.peso || '—'} kg • ${h.motivo || ''}</span>
+                            </div>
+                            <span class="font-bold text-slate-800">$${Number(h.costoDia || 0).toFixed(2)}/d</span>
+                        </div>
+                    `).join('');
+            }
+
+            const gastosLote = gastosData.filter(g => g.centro === loteNombre);
+            const sum = gastosLote.reduce((acc, g) => acc + (Number(g.monto) || 0), 0);
+            if (listaGastos) {
+                listaGastos.innerHTML = gastosLote.length === 0
+                    ? `<p class="text-slate-400">Sin gastos directos cargados.</p>`
+                    : gastosLote.map(g => `<div class="flex justify-between"><span>${g.concepto}</span><span class="font-bold">$${Number(g.monto).toLocaleString('es-MX')}</span></div>`).join('');
+            }
+            if (totalGastosEl) totalGastosEl.textContent = `$${sum.toLocaleString('es-MX')}`;
+        }
+
+        function abrirModalCambioDietaLote() {
+            const selLote = document.getElementById('cd-lote-nombre');
+            if (selLote && typeof inventarioState !== 'undefined') {
+                selLote.innerHTML = (inventarioState.lotes || []).map(l => `<option value="${l.nombre}">${l.nombre}</option>`).join('');
+            }
+            const selDieta = document.getElementById('cd-dieta-select');
+            if (selDieta) {
+                selDieta.innerHTML = (dietHistory || []).map(d => `<option value="${d.nombre}">${d.nombre}</option>`).join('') +
+                    `<option value="__manual__">Escribir nombre manualmente...</option>`;
+                onSelectDietaModal();
+            }
+            document.getElementById('cd-fecha').value = new Date().toISOString().split('T')[0];
+            const m = document.getElementById('modal-cambio-dieta-lote');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+
+        function cerrarModalCambioDieta() {
+            const m = document.getElementById('modal-cambio-dieta-lote');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        function onSelectDietaModal() {
+            const val = document.getElementById('cd-dieta-select')?.value;
+            const manual = document.getElementById('cd-dieta-manual');
+            if (manual) {
+                if (val === '__manual__') manual.classList.remove('hidden');
+                else manual.classList.add('hidden');
+            }
+        }
+
+        function guardarCambioDietaLote(e) {
+            e.preventDefault();
+            const loteNombre = document.getElementById('cd-lote-nombre').value;
+            const selVal = document.getElementById('cd-dieta-select').value;
+            const dieta = selVal === '__manual__' ? document.getElementById('cd-dieta-manual').value.trim() : selVal;
+
+            if (!historialDietasPorLote[loteNombre]) historialDietasPorLote[loteNombre] = [];
+            historialDietasPorLote[loteNombre].unshift({
+                id: 'HD-' + Date.now(),
+                fecha: document.getElementById('cd-fecha').value,
+                etapa: document.getElementById('cd-etapa').value,
+                dieta,
+                peso: document.getElementById('cd-peso-cambio').value,
+                costoDia: document.getElementById('cd-costo-dia').value,
+                motivo: document.getElementById('cd-motivo').value.trim()
+            });
+            localStorage.setItem('ganadopro_hist_dietas_lote', JSON.stringify(historialDietasPorLote));
+            renderTrazabilidadLote();
+            cerrarModalCambioDieta();
+            showToast('Cambio de dieta registrado en el lote');
+        }
+
+        function renderCiclosCerrados() {
+            const tbody = document.getElementById('ciclos-cerrados-tbody');
+            if (!tbody) return;
+            if (ciclosCerradosData.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" class="py-4 px-3 text-center text-slate-400">Aún no hay ciclos liquidados.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = ciclosCerradosData.map(c => `
+                <tr>
+                    <td class="py-2.5 px-3">${c.fecha}</td>
+                    <td class="py-2.5 px-3 font-bold">${c.lote} <span class="block text-[10px] font-normal text-slate-500">${c.genetica || ''}</span></td>
+                    <td class="py-2.5 px-3 text-center">${c.cabezas} cab / ${c.dias}d</td>
+                    <td class="py-2.5 px-3 text-right">${c.pesoIni} → ${c.pesoFin} kg</td>
+                    <td class="py-2.5 px-3 text-right font-bold text-emerald-700">${c.gdp} kg/d</td>
+                    <td class="py-2.5 px-3 text-right">${c.conversion || '—'}</td>
+                    <td class="py-2.5 px-3 text-right">$${c.costoKg}</td>
+                    <td class="py-2.5 px-3 text-right font-extrabold ${Number(c.utilidad) >= 0 ? 'text-emerald-700' : 'text-red-600'}">$${Number(c.utilidad).toLocaleString('es-MX')}</td>
+                </tr>
+            `).join('');
+        }
+
+        function abrirModalCerrarLote() {
+            const sel = document.getElementById('cl-lote');
+            if (sel && typeof inventarioState !== 'undefined') {
+                sel.innerHTML = (inventarioState.lotes || []).map(l => `<option value="${l.nombre}">${l.nombre}</option>`).join('');
+            }
+            document.getElementById('cl-fecha').value = new Date().toISOString().split('T')[0];
+            precargarDatosCierreLote();
+            const m = document.getElementById('modal-cerrar-lote');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+
+        function cerrarModalCerrarLote() {
+            const m = document.getElementById('modal-cerrar-lote');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        function precargarDatosCierreLote() {
+            const loteNombre = document.getElementById('cl-lote')?.value;
+            if (!loteNombre) return;
+            const gasto = gastosData.filter(g => g.centro === loteNombre).reduce((acc, g) => acc + (Number(g.monto) || 0), 0);
+            document.getElementById('cl-gastos-totales-lbl').textContent = `$${gasto.toLocaleString('es-MX')}`;
+            document.getElementById('cl-gastos-totales-val').value = gasto;
+        }
+
+        function guardarCierreCicloLote(e) {
+            e.preventDefault();
+            const cab = parseInt(document.getElementById('cl-cabezas').value) || 1;
+            const dias = parseInt(document.getElementById('cl-dias').value) || 1;
+            const pIni = parseFloat(document.getElementById('cl-pesoini').value) || 0;
+            const pFin = parseFloat(document.getElementById('cl-pesofin').value) || 0;
+            const alim = parseFloat(document.getElementById('cl-alimento-kg').value) || 0;
+            const pVenta = parseFloat(document.getElementById('cl-precio-venta').value) || 55;
+            const gastos = parseFloat(document.getElementById('cl-gastos-totales-val').value) || 0;
+
+            const gananciaTotal = Math.max(1, (pFin - pIni) * cab);
+            const gdp = ((pFin - pIni) / dias).toFixed(2);
+            const conversion = alim > 0 ? (alim / gananciaTotal).toFixed(2) : '—';
+            const costoKg = (gastos / gananciaTotal).toFixed(2);
+            const utilidad = Math.round((pFin * cab * pVenta) - gastos);
+
+            const registro = {
+                id: 'CIC-' + Date.now(),
+                fecha: document.getElementById('cl-fecha').value,
+                lote: document.getElementById('cl-lote').value,
+                genetica: document.getElementById('cl-genetica').value.trim(),
+                cabezas: cab,
+                dias,
+                pesoIni: pIni,
+                pesoFin: pFin,
+                gdp,
+                conversion,
+                costoKg,
+                utilidad
+            };
+
+            ciclosCerradosData.unshift(registro);
+            localStorage.setItem('ganadopro_ciclos_cerrados', JSON.stringify(ciclosCerradosData));
+            syncDocFirestore('ganadopro_ciclos_cerrados', registro.id, registro);
+            renderCiclosCerrados();
+            cerrarModalCerrarLote();
+            showToast('Ciclo de engorda liquidado y archivado');
+        }
+
+        // INICIALIZAR MÓDULOS EXTENDIDOS AL CARGAR
+        window.addEventListener('DOMContentLoaded', () => {
+            renderPieCriaTable();
+            renderGastosTable();
+            calcularPuntoEquilibrio();
+            renderRentabilidadLotes();
+            renderTrazabilidadLote();
+            renderCiclosCerrados();
+            iniciarSincronizacionFirestore();
+        });
     </script>
 </body>
 </html>
