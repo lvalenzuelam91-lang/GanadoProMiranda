@@ -2108,7 +2108,99 @@
                 </div>
             </div>
         </section>
+<!-- =================================================================== -->
+        <!-- MÓDULO: INVENTARIO DE GANADO (ENGORDE Y PIE DE CRÍA)               -->
+        <!-- =================================================================== -->
+        <section id="tab-inventario" class="tab-content hidden space-y-6">
+            <!-- Selector Engorde vs Pie de Cría -->
+            <div class="flex flex-wrap items-center gap-2 bg-white p-2 rounded-2xl border border-slate-200/80 shadow-sm w-fit">
+                <button type="button" id="btn-mode-engorde" onclick="switchInventarioMode('engorde')" class="px-4 py-2 rounded-xl text-xs font-bold bg-forest-900 text-white shadow-sm transition-all">
+                    Lotes de Engorde
+                </button>
+                <button type="button" id="btn-mode-piecria" onclick="switchInventarioMode('piecria')" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition-all">
+                    Ganado de Pie de Cría (8)
+                </button>
+            </div>
 
+            <!-- Contenedor Engorde (conecta automáticamente si ya tienes lotes/animales en JS) -->
+            <div id="wrapper-engorde-content" class="space-y-6">
+                <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-sm">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h2 class="text-xl font-bold text-slate-900">Lotes de Engorde</h2>
+                            <p class="text-xs text-slate-500 mt-0.5">Vista de corrales y cabezas en engorda.</p>
+                        </div>
+                        <button type="button" onclick="switchInventarioMode('piecria')" class="px-4 py-2 rounded-xl bg-forest-50 hover:bg-forest-100 text-forest-900 text-xs font-bold">
+                            Ir a Ganado de Pie de Cría →
+                        </button>
+                    </div>
+                    <div id="engorde-lotes-container" class="mt-4 text-sm text-slate-600">
+                        Usa el selector superior para alternar entre <strong>Lotes de Engorde</strong> y <strong>Ganado de Pie de Cría</strong>.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Contenedor Pie de Cría -->
+            <div id="wrapper-piecria-content" class="hidden space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-2xl font-bold text-slate-900">Hato de Pie de Cría y Reproducción</h2>
+                        <p class="text-sm text-slate-500">Control individual de vientres, genealogía, partos, destetes y vacunación.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="pc-filter-cat" onchange="renderPieCriaTable()" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700">
+                            <option value="all">Todas las categorías</option>
+                            <option value="Vaca">Vacas</option>
+                            <option value="Vaquilla">Vaquillas</option>
+                            <option value="Becerro">Becerros</option>
+                            <option value="Becerra">Becerras</option>
+                            <option value="Semental">Sementales</option>
+                        </select>
+                        <button type="button" onclick="abrirModalNuevoPieCria()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-forest-900 hover:bg-forest-800 text-white text-xs font-bold shadow-sm">
+                            <span>+ Registrar Animal</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+                        <span class="text-xs font-semibold text-slate-500">Total Hato Cría</span>
+                        <p id="pc-kpi-total" class="text-2xl font-extrabold text-slate-900 mt-1">8</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+                        <span class="text-xs font-semibold text-slate-500">Vacas y Vaquillas</span>
+                        <p id="pc-kpi-vacas" class="text-2xl font-extrabold text-forest-900 mt-1">6</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+                        <span class="text-xs font-semibold text-slate-500">Vientres Preñados</span>
+                        <p id="pc-kpi-prenadas" class="text-2xl font-extrabold text-emerald-700 mt-1">2</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+                        <span class="text-xs font-semibold text-slate-500">Crías al Pie</span>
+                        <p id="pc-kpi-crias" class="text-2xl font-extrabold text-amber-700 mt-1">2</p>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
+                                    <th class="py-3 px-4">Animal / Arete</th>
+                                    <th class="py-3 px-4">Categoría / Raza</th>
+                                    <th class="py-3 px-4">Genealogía (Padre / Madre)</th>
+                                    <th class="py-3 px-4 text-center">Peso Nacer / Destete</th>
+                                    <th class="py-3 px-4 text-center">Partos</th>
+                                    <th class="py-3 px-4">Estado Reproductivo</th>
+                                    <th class="py-3 px-4 text-center">Ficha</th>
+                                </tr>
+                            </thead>
+                            <tbody id="pc-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
     </main>
 
     <!-- =================================================================== -->
