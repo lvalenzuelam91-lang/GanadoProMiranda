@@ -1347,7 +1347,96 @@
                         </div>
                     </div>
                 </div>
+<!-- CIERRE DE CICLO Y ARCHIVO HISTÓRICO DE LOTES VENDIDOS -->
+                <div class="mt-6 pt-5 border-t border-slate-200/80 space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h4 class="font-bold text-slate-900 text-sm flex items-center gap-2">
+                                <i data-lucide="award" class="w-4 h-4 text-amber-600"></i>
+                                <span>Cierre de Ciclo y Liquidación de Lotes (Histórico de Rentabilidad)</span>
+                            </h4>
+                            <p class="text-xs text-slate-500">Congela las métricas reales al vender un corral (GDP, conversión, costo/kg y utilidad neta) para comparar genética y dietas.</p>
+                        </div>
+                        <button type="button" onclick="abrirModalCerrarLote()" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-xs self-start sm:self-auto">
+                            Cerrar / Vender Lote Activo
+                        </button>
+                    </div>
 
+                    <div class="overflow-x-auto border border-slate-200 rounded-xl bg-white">
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-slate-50 text-slate-500 border-b border-slate-200 uppercase text-[10px]">
+                                <tr>
+                                    <th class="py-2.5 px-3">Fecha Cierre</th>
+                                    <th class="py-2.5 px-3">Lote / Genética</th>
+                                    <th class="py-2.5 px-3 text-center">Cab. / Días</th>
+                                    <th class="py-2.5 px-3 text-right">Peso Ini → Fin</th>
+                                    <th class="py-2.5 px-3 text-right">GDP Real</th>
+                                    <th class="py-2.5 px-3 text-right">Conv. Alim.</th>
+                                    <th class="py-2.5 px-3 text-right">Costo/kg Prod.</th>
+                                    <th class="py-2.5 px-3 text-right">Utilidad Neta</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ciclos-cerrados-tbody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- MODAL CERRAR / VENDER LOTE -->
+                <div id="modal-cerrar-lote" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
+                    <form onsubmit="guardarCierreCicloLote(event)" class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-xl">
+                        <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                            <h3 class="text-base font-bold text-slate-900">Liquidar y Cerrar Ciclo de Engorda</h3>
+                            <button type="button" onclick="cerrarModalCerrarLote()" class="text-slate-400 font-bold">✕</button>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3 text-xs">
+                            <div class="col-span-2">
+                                <label class="block text-slate-600 font-semibold mb-1">Lote a Liquidar *</label>
+                                <select id="cl-lote" onchange="precargarDatosCierreLote()" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white font-bold"></select>
+                            </div>
+                            <div>
+                                <label class="block text-slate-600 font-semibold mb-1">Fecha de Venta *</label>
+                                <input required type="date" id="cl-fecha" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+                            </div>
+                            <div>
+                                <label class="block text-slate-600 font-semibold mb-1">Cruza / Genética</label>
+                                <input type="text" id="cl-genetica" placeholder="Ej. Cruza F1 Simmental" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+                            </div>
+                            <div>
+                                <label class="block text-slate-600 font-semibold mb-1">Cabezas Vendidas *</label>
+                                <input required type="number" id="cl-cabezas" min="1" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+                            </div>
+                            <div>
+                                <label class="block text-slate-600 font-semibold mb-1">Días en Corral *</label>
+                                <input required type="number" id="cl-dias" min="1" value="120" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+                            </div>
+                            <div>
+                                <label class="block text-slate-600 font-semibold mb-1">Peso Inicial Prom. (kg) *</label>
+                                <input required type="number" step="0.1" id="cl-pesoini" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+                            </div>
+                            <div>
+                                <label class="block text-slate-600 font-semibold mb-1">Peso Final Báscula (kg) *</label>
+                                <input required type="number" step="0.1" id="cl-pesofin" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+                            </div>
+                            <div>
+                                <label class="block text-slate-600 font-semibold mb-1">Alimento Total Consumido (kg MS)</label>
+                                <input type="number" id="cl-alimento-kg" placeholder="Ej. 3800" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+                            </div>
+                            <div>
+                                <label class="block text-slate-600 font-semibold mb-1">Precio Venta Real ($/kg) *</label>
+                                <input required type="number" step="0.1" id="cl-precio-venta" value="55" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-bold text-emerald-700">
+                            </div>
+                            <div class="col-span-2 bg-slate-50 p-3 rounded-xl border border-slate-200 flex justify-between items-center">
+                                <span class="text-slate-600 font-semibold">Gastos Totales Acumulados (Directos + Prorrateo):</span>
+                                <span id="cl-gastos-totales-lbl" class="font-extrabold text-slate-900 text-sm">$0</span>
+                                <input type="hidden" id="cl-gastos-totales-val" value="0">
+                            </div>
+                        </div>
+                        <div class="flex justify-end gap-2 pt-2">
+                            <button type="button" onclick="cerrarModalCerrarLote()" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold">Cancelar</button>
+                            <button type="submit" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold">Congelar y Archivar Ciclo</button>
+                        </div>
+                    </form>
+                </div>
                 <!-- MODAL REGISTRAR CAMBIO DE DIETA EN LOTE -->
                 <div id="modal-cambio-dieta-lote" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
                     <form onsubmit="guardarCambioDietaLote(event)" class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
@@ -5292,6 +5381,17 @@
         const pastoreoDocRef = doc(db, 'ganadopro_shared', 'pastoreo');
         const inventarioDocRef = doc(db, 'ganadopro_shared', 'inventario');
         const dietsColRef = collection(db, 'ganadopro_diets');
+        // Exponer referencias de Firestore para Pie de Cría, Gastos y Cierre de Ciclos
+        window.gpFirestore = {
+            db,
+            collection,
+            doc,
+            setDoc,
+            addDoc,
+            deleteDoc,
+            onSnapshot,
+            serverTimestamp
+        };
         const usersColRef = collection(db, 'ganadopro_users');
 
         let unsubscribers = [];
@@ -5835,33 +5935,108 @@
             showToast('Dieta cargada en el visualizador');
         });
     </script>
-<!-- LÓGICA DE GANADO DE PIE DE CRÍA -->
+<!-- MOTOR UNIFICADO CON FIRESTORE, PRORRATEO Y CIERRE DE CICLOS -->
     <script>
+        // 1. DATOS INICIALES DE RESPALDO
         const DEFAULT_PIE_CRIA = [
-            { id: 'VAC-01', arete: 'MX-250101', nombre: 'Vaca 1 (Simmental)', categoria: 'Vaca', raza: 'Simmental', fechaNac: '2021-03-10', pesoNacer: 38, pesoDestete: 210, lecheProm: 8.5, padre: 'Semental Simmental', madre: 'Vaca Base', partos: 2, estado: 'Preñada', fechaPrenez: '2026-04-20', vacunas: [{ nombre: 'Derriengue', fecha: '2026-06-01' }], historialPartos: [
-                { cria: 'Cría 1 (MX-2401)', fecha: '2024-04-15', sexo: 'Macho', pesoNacer: 37, pesoDestete: 215 },
-                { cria: 'Cría 2 (MX-2505)', fecha: '2025-05-02', sexo: 'Hembra', pesoNacer: 36, pesoDestete: 205 }
-            ]},
-            { id: 'VAC-02', arete: 'MX-250102', nombre: 'Vaca 2 (Suiza)', categoria: 'Vaca', raza: 'Suiza Americana', fechaNac: '2020-11-05', pesoNacer: 36, pesoDestete: 205, lecheProm: 9.0, padre: 'Semental Suizo', madre: 'Vaca Base', partos: 3, estado: 'Lactando', fechaPrenez: '', vacunas: [], historialPartos: [
-                { cria: 'Becerro 1 (MX-260301)', fecha: '2026-07-18', sexo: 'Macho', pesoNacer: 35, pesoDestete: null }
-            ]},
-            { id: 'VAC-03', arete: 'MX-250103', nombre: 'Vaca 3 (Gir x Brahman)', categoria: 'Vaca', raza: 'Cruza Gir x Brahman', fechaNac: '2021-08-22', pesoNacer: 34, pesoDestete: 195, lecheProm: null, padre: 'Toro Gir', madre: 'Vaca Brahman', partos: 2, estado: 'Preñada', fechaPrenez: '2026-06-10', vacunas: [], historialPartos: [
-                { cria: 'Vaquilla 1 (MX-250201)', fecha: '2024-09-12', sexo: 'Hembra', pesoNacer: 32, pesoDestete: 185 }
-            ]},
+            { id: 'VAC-01', arete: 'MX-250101', nombre: 'Vaca 1 (Simmental)', categoria: 'Vaca', raza: 'Simmental', fechaNac: '2021-03-10', pesoNacer: 38, pesoDestete: 210, lecheProm: 8.5, padre: 'Semental Simmental', madre: 'Vaca Base', partos: 2, estado: 'Preñada', fechaPrenez: '2026-04-20', vacunas: [{ nombre: 'Derriengue', fecha: '2026-06-01' }], historialPartos: [] },
+            { id: 'VAC-02', arete: 'MX-250102', nombre: 'Vaca 2 (Suiza)', categoria: 'Vaca', raza: 'Suiza Americana', fechaNac: '2020-11-05', pesoNacer: 36, pesoDestete: 205, lecheProm: 9.0, padre: 'Semental Suizo', madre: 'Vaca Base', partos: 3, estado: 'Lactando', fechaPrenez: '', vacunas: [], historialPartos: [] },
+            { id: 'VAC-03', arete: 'MX-250103', nombre: 'Vaca 3 (Gir x Brahman)', categoria: 'Vaca', raza: 'Cruza Gir x Brahman', fechaNac: '2021-08-22', pesoNacer: 34, pesoDestete: 195, lecheProm: null, padre: 'Toro Gir', madre: 'Vaca Brahman', partos: 2, estado: 'Preñada', fechaPrenez: '2026-06-10', vacunas: [], historialPartos: [] },
             { id: 'VAC-04', arete: 'MX-250104', nombre: 'Vaca 4 (Gir x Brahman)', categoria: 'Vaca', raza: 'Cruza Gir x Brahman', fechaNac: '2022-01-14', pesoNacer: 35, pesoDestete: 198, lecheProm: null, padre: 'Toro Gir', madre: 'Vaca Brahman', partos: 1, estado: 'Vacía', fechaPrenez: '', vacunas: [], historialPartos: [] },
-            { id: 'VAC-05', arete: 'MX-250105', nombre: 'Vaca 5 (Gir x Brahman)', categoria: 'Vaca', raza: 'Cruza Gir x Brahman', fechaNac: '2022-02-02', pesoNacer: 33, pesoDestete: 190, lecheProm: null, padre: 'Toro Gir', madre: 'Vaca Brahman', partos: 1, estado: 'Lactando', fechaPrenez: '', vacunas: [], historialPartos: [
-                { cria: 'Becerra 1 (MX-260302)', fecha: '2026-08-05', sexo: 'Hembra', pesoNacer: 31, pesoDestete: null }
-            ]},
+            { id: 'VAC-05', arete: 'MX-250105', nombre: 'Vaca 5 (Gir x Brahman)', categoria: 'Vaca', raza: 'Cruza Gir x Brahman', fechaNac: '2022-02-02', pesoNacer: 33, pesoDestete: 190, lecheProm: null, padre: 'Toro Gir', madre: 'Vaca Brahman', partos: 1, estado: 'Lactando', fechaPrenez: '', vacunas: [], historialPartos: [] },
             { id: 'VAQ-01', arete: 'MX-250201', nombre: 'Vaquilla 1', categoria: 'Vaquilla', raza: 'Cruza Gir x Brahman', fechaNac: '2024-09-12', pesoNacer: 32, pesoDestete: 185, lecheProm: null, padre: 'Toro Gir', madre: 'VAC-03', partos: 0, estado: 'Vacía', fechaPrenez: '', vacunas: [], historialPartos: [] },
             { id: 'BEC-01', arete: 'MX-260301', nombre: 'Becerro 1', categoria: 'Becerro', raza: 'Cruza Gir x Brahman', fechaNac: '2026-07-18', pesoNacer: 35, pesoDestete: null, lecheProm: null, padre: 'Semental Gir', madre: 'VAC-02', partos: 0, estado: 'N/A', fechaPrenez: '', vacunas: [], historialPartos: [] },
             { id: 'BEC-02', arete: 'MX-260302', nombre: 'Becerra 1', categoria: 'Becerra', raza: 'Cruza Gir x Brahman', fechaNac: '2026-08-05', pesoNacer: 31, pesoDestete: null, lecheProm: null, padre: 'Semental Brahman', madre: 'VAC-05', partos: 0, estado: 'N/A', fechaPrenez: '', vacunas: [], historialPartos: [] }
         ];
 
+        const DEFAULT_GASTOS = [
+            { id: 'GAS-01', fecha: '2026-10-15', concepto: 'Compra de becerros engorda', centro: 'Corral 1 - Engorda Norte', tipo: 'Gasto Operativo', categoria: 'Compra de Ganado', monto: 28000, notas: '2 cabezas' },
+            { id: 'GAS-02', fecha: '2026-11-02', concepto: 'Dieta formulada (Maíz, soya y minerales)', centro: 'Corral 1 - Engorda Norte', tipo: 'Gasto Operativo', categoria: 'Alimento e Insumos', monto: 6500, notas: '' },
+            { id: 'GAS-03', fecha: '2026-11-10', concepto: 'Sales minerales y suplemento vientres', centro: 'Pie de Cría', tipo: 'Gasto Operativo', categoria: 'Alimento e Insumos', monto: 4200, notas: '' },
+            { id: 'GAS-04', fecha: '2026-11-20', concepto: 'Sueldo velador y luz pozo de agua (Prorrateable)', centro: 'General', tipo: 'Gasto Operativo', categoria: 'Mano de Obra', monto: 5500, notas: 'Se reparte por cabeza' }
+        ];
+
         let pieCriaData = JSON.parse(localStorage.getItem('ganadopro_pie_cria')) || DEFAULT_PIE_CRIA;
+        let gastosData = JSON.parse(localStorage.getItem('ganadopro_gastos')) || DEFAULT_GASTOS;
+        let ciclosCerradosData = JSON.parse(localStorage.getItem('ganadopro_ciclos_cerrados')) || [];
+        let historialDietasPorLote = JSON.parse(localStorage.getItem('ganadopro_hist_dietas_lote')) || {};
         let selectedPCId = null;
 
-        function savePieCriaStorage() {
+        // 2. SINCRONIZACIÓN CON FIREBASE FIRESTORE (NUBE + RESPALDO LOCAL)
+        function iniciarSincronizacionFirestore() {
+            const fb = window.gpFirestore;
+            if (!fb || !fb.db) {
+                setTimeout(iniciarSincronizacionFirestore, 600);
+                return;
+            }
+
+            // Escuchar cambios en tiempo real: Pie de Cría
+            fb.onSnapshot(fb.collection(fb.db, 'ganadopro_pie_cria'), (snap) => {
+                if (!snap.empty) {
+                    pieCriaData = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                    localStorage.setItem('ganadopro_pie_cria', JSON.stringify(pieCriaData));
+                    renderPieCriaTable();
+                    renderRentabilidadLotes();
+                } else {
+                    // Subir inventario inicial la primera vez
+                    pieCriaData.forEach(item => syncDocFirestore('ganadopro_pie_cria', item.id, item));
+                }
+            });
+
+            // Escuchar cambios en tiempo real: Gastos
+            fb.onSnapshot(fb.collection(fb.db, 'ganadopro_gastos'), (snap) => {
+                if (!snap.empty) {
+                    gastosData = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                    localStorage.setItem('ganadopro_gastos', JSON.stringify(gastosData));
+                    renderGastosTable();
+                } else {
+                    gastosData.forEach(item => syncDocFirestore('ganadopro_gastos', item.id, item));
+                }
+            });
+
+            // Escuchar cambios en tiempo real: Ciclos Cerrados
+            fb.onSnapshot(fb.collection(fb.db, 'ganadopro_ciclos_cerrados'), (snap) => {
+                if (!snap.empty) {
+                    ciclosCerradosData = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                    localStorage.setItem('ganadopro_ciclos_cerrados', JSON.stringify(ciclosCerradosData));
+                    renderCiclosCerrados();
+                }
+            });
+        }
+
+        async function syncDocFirestore(colName, docId, data) {
+            const fb = window.gpFirestore;
+            if (!fb || !fb.db || !fb.setDoc) return;
+            try {
+                await fb.setDoc(fb.doc(fb.db, colName, docId), { ...data, updatedAt: Date.now() }, { merge: true });
+            } catch (err) {
+                console.warn('Guardado local (sin conexión nube):', err.message);
+            }
+        }
+
+        async function deleteDocFirestore(colName, docId) {
+            const fb = window.gpFirestore;
+            if (!fb || !fb.db || !fb.deleteDoc) return;
+            try {
+                await fb.deleteDoc(fb.doc(fb.db, colName, docId));
+            } catch (err) {
+                console.warn('Error al borrar en nube:', err.message);
+            }
+        }
+
+        function savePieCriaStorage(itemModificado) {
             localStorage.setItem('ganadopro_pie_cria', JSON.stringify(pieCriaData));
+            if (itemModificado) syncDocFirestore('ganadopro_pie_cria', itemModificado.id, itemModificado);
+        }
+
+        function saveGastosStorage(itemModificado) {
+            localStorage.setItem('ganadopro_gastos', JSON.stringify(gastosData));
+            if (itemModificado) syncDocFirestore('ganadopro_gastos', itemModificado.id, itemModificado);
+        }
+
+        // 3. UTILIDADES Y PRORRATEO AUTOMÁTICO POR CABEZA
+        function formatMXN(num) {
+            return '$' + Number(num || 0).toLocaleString('es-MX', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
         }
 
         function calcProbParto(fechaPrenez) {
@@ -5871,6 +6046,36 @@
             return d.toISOString().split('T')[0];
         }
 
+        function obtenerUnidadesProductivas() {
+            const totalPieCria = pieCriaData.length || 8;
+            return [
+                { nombre: 'Corral 1 - Engorda Norte', cabezas: 2, pesoIni: 284, pesoAct: 386, biomasaKg: 772, tipo: 'Engorde' },
+                { nombre: 'Corral 2 - Finalización', cabezas: 1, pesoIni: 340, pesoAct: 482, biomasaKg: 482, tipo: 'Engorde' },
+                { nombre: 'Pie de Cría', cabezas: totalPieCria, pesoIni: 300, pesoAct: 350, biomasaKg: totalPieCria * 310, tipo: 'Pie de Cría' }
+            ];
+        }
+
+        // Calcula el gasto directo + parte proporcional de gastos "General" por cabeza
+        function calcularGastoConProrrateo(nombreUnidad, cabezasUnidad, todasUnidades) {
+            const gastoDirecto = gastosData
+                .filter(g => g.centro === nombreUnidad)
+                .reduce((acc, g) => acc + Number(g.monto || 0), 0);
+
+            const totalGastosGenerales = gastosData
+                .filter(g => g.centro === 'General' && g.tipo === 'Gasto Operativo')
+                .reduce((acc, g) => acc + Number(g.monto || 0), 0);
+
+            const totalCabezasHato = todasUnidades.reduce((acc, u) => acc + u.cabezas, 0) || 1;
+            const prorrateo = (totalGastosGenerales / totalCabezasHato) * cabezasUnidad;
+
+            return {
+                directo: gastoDirecto,
+                prorrateo: prorrateo,
+                total: gastoDirecto + prorrateo
+            };
+        }
+
+        // 4. NAVEGACIÓN ENTRE ENGORDE Y PIE DE CRÍA
         window.switchInventarioMode = function(mode) {
             const engordeDiv = document.getElementById('wrapper-engorde-content');
             const pieCriaDiv = document.getElementById('wrapper-piecria-content');
@@ -5891,9 +6096,10 @@
             }
         };
 
+        // 5. LÓGICA PIE DE CRÍA (TABLA, EDICIÓN Y PARTOS)
         window.renderPieCriaTable = function() {
             const tbody = document.getElementById('pc-tbody');
-            const filter = document.getElementById('pc-filter-cat').value;
+            const filter = document.getElementById('pc-filter-cat')?.value || 'all';
             if (!tbody) return;
 
             document.getElementById('btn-mode-piecria').textContent = `Ganado de Pie de Cría (${pieCriaData.length})`;
@@ -5946,8 +6152,6 @@
 
             document.getElementById('pc-ficha-titulo').textContent = animal.nombre;
             document.getElementById('pc-ficha-sub').textContent = `${animal.arete} • ${animal.categoria} • ${animal.raza}`;
-
-            // Llenar inputs editables
             document.getElementById('pc-edit-nombre').value = animal.nombre || '';
             document.getElementById('pc-edit-arete').value = animal.arete || '';
             document.getElementById('pc-edit-cat').value = animal.categoria || 'Vaca';
@@ -5958,13 +6162,11 @@
             document.getElementById('pc-edit-leche').value = animal.lecheProm || '';
             document.getElementById('pc-edit-padre').value = animal.padre || '';
             document.getElementById('pc-edit-madre').value = animal.madre || '';
-
             document.getElementById('pc-edit-estado').value = animal.estado;
             document.getElementById('pc-edit-prenez').value = animal.fechaPrenez || '';
             document.getElementById('pc-edit-partos').value = animal.partos;
             document.getElementById('pc-ficha-prob-parto').textContent = animal.fechaPrenez ? `Prob. Parto: ${calcProbParto(animal.fechaPrenez)}` : '';
 
-            // Mostrar/ocultar sección de partos si es hembra
             const secPartos = document.getElementById('pc-seccion-partos');
             if (animal.categoria === 'Becerro') {
                 secPartos.classList.add('hidden');
@@ -5972,7 +6174,6 @@
                 secPartos.classList.remove('hidden');
                 renderHistorialPartos(animal);
             }
-
             renderVacunasFicha(animal);
             const modal = document.getElementById('modal-pc-ficha');
             modal.classList.remove('hidden');
@@ -5989,25 +6190,20 @@
                 kpisDiv.innerHTML = '';
                 return;
             }
-
-            let intervalos = [];
-            let destetes = [];
-
+            let intervalos = [], destetes = [];
             tbody.innerHTML = lista.map((p, idx) => {
                 let intervaloTxt = '1er parto';
                 if (idx > 0 && p.fecha && lista[idx - 1].fecha) {
                     const dias = Math.round((new Date(p.fecha) - new Date(lista[idx - 1].fecha)) / (1000 * 60 * 60 * 24));
                     intervalos.push(dias);
-                    const colorIEP = dias <= 385 ? 'text-emerald-700 font-bold' : 'text-amber-600 font-bold';
-                    intervaloTxt = `<span class="${colorIEP}">${dias} días</span>`;
+                    intervaloTxt = `<span class="${dias <= 385 ? 'text-emerald-700 font-bold' : 'text-amber-600 font-bold'}">${dias} días</span>`;
                 }
                 if (p.pesoDestete) destetes.push(Number(p.pesoDestete));
-
                 return `
                     <tr>
-                        <td class="py-2 px-3 font-semibold text-slate-800">${p.cria || 'Cría #' + (idx + 1)}</td>
-                        <td class="py-2 px-3 text-slate-600">${p.fecha || '—'}</td>
-                        <td class="py-2 px-3 text-center">${p.sexo || '—'}</td>
+                        <td class="py-2 px-3 font-semibold text-slate-800">${p.cria}</td>
+                        <td class="py-2 px-3 text-slate-600">${p.fecha}</td>
+                        <td class="py-2 px-3 text-center">${p.sexo}</td>
                         <td class="py-2 px-3 text-right">${p.pesoNacer ? p.pesoNacer + ' kg' : '—'}</td>
                         <td class="py-2 px-3 text-right font-semibold text-forest-800">${p.pesoDestete ? p.pesoDestete + ' kg' : 'Pend.'}</td>
                         <td class="py-2 px-3 text-right">${intervaloTxt}</td>
@@ -6015,12 +6211,10 @@
                 `;
             }).join('');
 
-            // KPIs Maternos
             let kpisHTML = '';
             if (intervalos.length > 0) {
                 const promIEP = Math.round(intervalos.reduce((a, b) => a + b, 0) / intervalos.length);
-                const badgeIEP = promIEP <= 385 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800';
-                kpisHTML += `<span class="px-2 py-0.5 rounded-md font-bold ${badgeIEP}">IEP Prom: ${promIEP} días</span>`;
+                kpisHTML += `<span class="px-2 py-0.5 rounded-md font-bold ${promIEP <= 385 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">IEP Prom: ${promIEP} días</span>`;
             }
             if (destetes.length > 0) {
                 const promDest = (destetes.reduce((a, b) => a + b, 0) / destetes.length).toFixed(1);
@@ -6032,68 +6226,51 @@
         window.agregarPartoHistorialPC = function() {
             const idx = pieCriaData.findIndex(a => a.id === selectedPCId);
             if (idx === -1) return;
-
             const cria = document.getElementById('pc-parto-cria').value.trim();
             const fecha = document.getElementById('pc-parto-fecha').value;
             if (!cria || !fecha) return;
 
             if (!pieCriaData[idx].historialPartos) pieCriaData[idx].historialPartos = [];
             pieCriaData[idx].historialPartos.push({
-                cria,
-                fecha,
+                cria, fecha,
                 sexo: document.getElementById('pc-parto-sexo').value,
                 pesoNacer: Number(document.getElementById('pc-parto-pnacer').value) || null,
                 pesoDestete: Number(document.getElementById('pc-parto-pdestete').value) || null
             });
-
-            // Actualizar contador de partos automáticamente si es mayor
             if (pieCriaData[idx].historialPartos.length > pieCriaData[idx].partos) {
                 pieCriaData[idx].partos = pieCriaData[idx].historialPartos.length;
             }
-
-            savePieCriaStorage();
+            savePieCriaStorage(pieCriaData[idx]);
             renderPieCriaTable();
             abrirFichaPieCria(selectedPCId);
-
-            document.getElementById('pc-parto-cria').value = '';
-            document.getElementById('pc-parto-pnacer').value = '';
-            document.getElementById('pc-parto-pdestete').value = '';
         };
 
         function renderVacunasFicha(animal) {
             const ul = document.getElementById('pc-ficha-vacunas');
-            if (!animal.vacunas || animal.vacunas.length === 0) {
-                ul.innerHTML = `<li class="p-3 text-slate-400">Sin vacunas registradas aún.</li>`;
-                return;
-            }
-            ul.innerHTML = animal.vacunas.map(v => `
-                <li class="p-2.5 flex justify-between">
-                    <span class="font-semibold text-slate-800">${v.nombre}</span>
-                    <span class="text-slate-500">${v.fecha}</span>
-                </li>
-            `).join('');
+            ul.innerHTML = (!animal.vacunas || animal.vacunas.length === 0)
+                ? `<li class="p-3 text-slate-400">Sin vacunas registradas aún.</li>`
+                : animal.vacunas.map(v => `<li class="p-2.5 flex justify-between"><span class="font-semibold text-slate-800">${v.nombre}</span><span class="text-slate-500">${v.fecha}</span></li>`).join('');
         }
 
         window.guardarCambiosFichaPC = function() {
             const idx = pieCriaData.findIndex(a => a.id === selectedPCId);
             if (idx === -1) return;
-
-            pieCriaData[idx].nombre = document.getElementById('pc-edit-nombre').value.trim();
-            pieCriaData[idx].arete = document.getElementById('pc-edit-arete').value.trim();
-            pieCriaData[idx].categoria = document.getElementById('pc-edit-cat').value;
-            pieCriaData[idx].raza = document.getElementById('pc-edit-raza').value.trim();
-            pieCriaData[idx].fechaNac = document.getElementById('pc-edit-nac').value;
-            pieCriaData[idx].pesoNacer = Number(document.getElementById('pc-edit-pnacer').value) || null;
-            pieCriaData[idx].pesoDestete = Number(document.getElementById('pc-edit-destete').value) || null;
-            pieCriaData[idx].lecheProm = Number(document.getElementById('pc-edit-leche').value) || null;
-            pieCriaData[idx].padre = document.getElementById('pc-edit-padre').value.trim();
-            pieCriaData[idx].madre = document.getElementById('pc-edit-madre').value.trim();
-
-            pieCriaData[idx].estado = document.getElementById('pc-edit-estado').value;
-            pieCriaData[idx].fechaPrenez = document.getElementById('pc-edit-prenez').value;
-            pieCriaData[idx].partos = Number(document.getElementById('pc-edit-partos').value || 0);
-
-            savePieCriaStorage();
+            Object.assign(pieCriaData[idx], {
+                nombre: document.getElementById('pc-edit-nombre').value.trim(),
+                arete: document.getElementById('pc-edit-arete').value.trim(),
+                categoria: document.getElementById('pc-edit-cat').value,
+                raza: document.getElementById('pc-edit-raza').value.trim(),
+                fechaNac: document.getElementById('pc-edit-nac').value,
+                pesoNacer: Number(document.getElementById('pc-edit-pnacer').value) || null,
+                pesoDestete: Number(document.getElementById('pc-edit-destete').value) || null,
+                lecheProm: Number(document.getElementById('pc-edit-leche').value) || null,
+                padre: document.getElementById('pc-edit-padre').value.trim(),
+                madre: document.getElementById('pc-edit-madre').value.trim(),
+                estado: document.getElementById('pc-edit-estado').value,
+                fechaPrenez: document.getElementById('pc-edit-prenez').value,
+                partos: Number(document.getElementById('pc-edit-partos').value || 0)
+            });
+            savePieCriaStorage(pieCriaData[idx]);
             renderPieCriaTable();
             abrirFichaPieCria(selectedPCId);
         };
@@ -6101,28 +6278,22 @@
         window.agregarVacunaPC = function() {
             const nombre = document.getElementById('pc-vac-nombre').value.trim();
             const fecha = document.getElementById('pc-vac-fecha').value;
-            if (!nombre || !fecha) return;
             const idx = pieCriaData.findIndex(a => a.id === selectedPCId);
-            if (idx === -1) return;
-
+            if (!nombre || !fecha || idx === -1) return;
             pieCriaData[idx].vacunas.push({ nombre, fecha });
-            savePieCriaStorage();
+            savePieCriaStorage(pieCriaData[idx]);
             document.getElementById('pc-vac-nombre').value = '';
             renderVacunasFicha(pieCriaData[idx]);
         };
 
-        window.cerrarModalPieCria = function() {
-            const modal = document.getElementById('modal-pc-ficha');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
+        window.cerrarModalPieCria = () => {
+            const m = document.getElementById('modal-pc-ficha');
+            m.classList.add('hidden'); m.classList.remove('flex');
         };
-
-        window.abrirModalNuevoPieCria = function() {
-            const modal = document.getElementById('modal-pc-nuevo');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
+        window.abrirModalNuevoPieCria = () => {
+            const m = document.getElementById('modal-pc-nuevo');
+            m.classList.remove('hidden'); m.classList.add('flex');
         };
-
         window.guardarNuevoAnimalPC = function(e) {
             e.preventDefault();
             const nuevo = {
@@ -6133,47 +6304,20 @@
                 raza: document.getElementById('new-pc-raza').value.trim(),
                 fechaNac: document.getElementById('new-pc-nac').value,
                 pesoNacer: Number(document.getElementById('new-pc-pnacer').value) || null,
-                pesoDestete: null,
-                lecheProm: null,
+                pesoDestete: null, lecheProm: null,
                 padre: document.getElementById('new-pc-padre').value.trim(),
                 madre: document.getElementById('new-pc-madre').value.trim(),
-                partos: 0,
-                estado: 'Vacía',
-                fechaPrenez: '',
-                vacunas: [],
-                historialPartos: []
+                partos: 0, estado: 'Vacía', fechaPrenez: '', vacunas: [], historialPartos: []
             };
             pieCriaData.push(nuevo);
-            savePieCriaStorage();
+            savePieCriaStorage(nuevo);
             renderPieCriaTable();
             e.target.reset();
-            const modal = document.getElementById('modal-pc-nuevo');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
+            const m = document.getElementById('modal-pc-nuevo');
+            m.classList.add('hidden'); m.classList.remove('flex');
         };
 
-        document.addEventListener('DOMContentLoaded', renderPieCriaTable);
-    </script>
-    <!-- LÓGICA DE GASTOS, INVERSIONES Y PUNTO DE EQUILIBRIO -->
-    <script>
-        const DEFAULT_GASTOS = [
-            { id: 'GAS-01', fecha: '2026-10-15', concepto: 'Compra de 20 becerros para engorda (240 kg prom)', centro: 'Engorde', tipo: 'Gasto Operativo', categoria: 'Compra de Ganado', monto: 288000, notas: 'Lote 1' },
-            { id: 'GAS-02', fecha: '2026-11-02', concepto: 'Insumos dieta: Maíz rolado, pasta de soya y minerales', centro: 'Engorde', tipo: 'Gasto Operativo', categoria: 'Alimento e Insumos', monto: 48500, notas: 'Forrajera Local' },
-            { id: 'GAS-03', fecha: '2026-11-10', concepto: 'Sales minerales y melaza para vientres en pastoreo', centro: 'Pie de Cría', tipo: 'Gasto Operativo', categoria: 'Alimento e Insumos', monto: 6200, notas: '5 vacas + vaquilla' },
-            { id: 'GAS-04', fecha: '2026-11-18', concepto: 'Bacterina 8 vías, desparasitante y vitaminas ADE', centro: 'Pie de Cría', tipo: 'Gasto Operativo', categoria: 'Sanidad y Medicamentos', monto: 3400, notas: 'Veterinaria' },
-            { id: 'GAS-05', fecha: '2026-11-25', concepto: 'Rehabilitación de comederos y bebedero automático', centro: 'General', tipo: 'Inversión', categoria: 'Infraestructura y Equipo', monto: 18500, notas: 'Corral Norte' }
-        ];
-
-        let gastosData = JSON.parse(localStorage.getItem('ganadopro_gastos')) || DEFAULT_GASTOS;
-
-        function saveGastosStorage() {
-            localStorage.setItem('ganadopro_gastos', JSON.stringify(gastosData));
-        }
-
-        function formatMXN(num) {
-            return '$' + Number(num || 0).toLocaleString('es-MX', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
-        }
-
+        // 6. GASTOS, PRORRATEO Y RENTABILIDAD EN TIEMPO REAL
         window.renderGastosTable = function() {
             const tbody = document.getElementById('gas-tbody');
             if (!tbody) return;
@@ -6181,9 +6325,8 @@
             const filterCentro = document.getElementById('gas-filter-centro').value;
             const filterTipo = document.getElementById('gas-filter-tipo').value;
 
-            // Calcular KPIs totales
             const totalGeneral = gastosData.reduce((acc, g) => acc + Number(g.monto || 0), 0);
-            const totalEngorde = gastosData.filter(g => g.centro === 'Engorde' && g.tipo === 'Gasto Operativo').reduce((acc, g) => acc + Number(g.monto || 0), 0);
+            const totalEngorde = gastosData.filter(g => g.centro !== 'Pie de Cría' && g.centro !== 'General' && g.tipo === 'Gasto Operativo').reduce((acc, g) => acc + Number(g.monto || 0), 0);
             const totalPieCria = gastosData.filter(g => g.centro === 'Pie de Cría' && g.tipo === 'Gasto Operativo').reduce((acc, g) => acc + Number(g.monto || 0), 0);
             const totalInversion = gastosData.filter(g => g.tipo === 'Inversión').reduce((acc, g) => acc + Number(g.monto || 0), 0);
 
@@ -6193,49 +6336,74 @@
             document.getElementById('gas-kpi-piecria').textContent = formatMXN(totalPieCria);
             document.getElementById('gas-kpi-inversion').textContent = formatMXN(totalInversion);
 
-            // Costo promedio por vientre (toma el total de vacas/vaquillas de pieCriaData si existe)
-            const numVientres = (typeof pieCriaData !== 'undefined')
-                ? pieCriaData.filter(a => a.categoria === 'Vaca' || a.categoria === 'Vaquilla').length
-                : 6;
-            const costoPorVientre = numVientres > 0 ? (totalPieCria / numVientres) : 0;
-            document.getElementById('gas-kpi-costo-vientre').textContent = `${formatMXN(costoPorVientre)} prom. / vientre (${numVientres})`;
+            const numVientres = pieCriaData.filter(a => a.categoria === 'Vaca' || a.categoria === 'Vaquilla').length || 6;
+            document.getElementById('gas-kpi-costo-vientre').textContent = `${formatMXN(totalPieCria / numVientres)} prom. / vientre (${numVientres})`;
 
-            // Filtrar lista
             const filtrados = gastosData
-                .filter(g => filterCentro === 'all' || g.centro === filterCentro)
+                .filter(g => filterCentro === 'all' || g.centro === filterCentro || (filterCentro === 'Engorde' && g.centro.includes('Corral')))
                 .filter(g => filterTipo === 'all' || g.tipo === filterTipo)
                 .sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
 
-            if (filtrados.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-slate-400 text-xs">No hay movimientos registrados con este filtro.</td></tr>`;
-                return;
-            }
+            tbody.innerHTML = filtrados.length === 0
+                ? `<tr><td colspan="7" class="py-6 text-center text-slate-400 text-xs">No hay movimientos registrados.</td></tr>`
+                : filtrados.map(g => {
+                    const badgeCentro = g.centro === 'Pie de Cría' ? 'bg-forest-100 text-forest-900'
+                                      : g.centro === 'General' ? 'bg-purple-100 text-purple-800'
+                                      : 'bg-amber-100 text-amber-800';
+                    const tagProrrateo = g.centro === 'General' ? `<span class="block text-[10px] text-purple-600 font-semibold">Prorrateado por cabeza</span>` : '';
+                    return `
+                        <tr class="hover:bg-slate-50">
+                            <td class="py-3 px-4 text-xs font-mono text-slate-600">${g.fecha}</td>
+                            <td class="py-3 px-4"><div class="font-semibold text-slate-900 text-xs">${g.concepto}</div>${g.notas ? `<div class="text-[11px] text-slate-400">${g.notas}</div>` : ''}</td>
+                            <td class="py-3 px-4"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${badgeCentro}">${g.centro}</span>${tagProrrateo}</td>
+                            <td class="py-3 px-4 text-xs text-slate-600">${g.categoria}</td>
+                            <td class="py-3 px-4 text-xs">${g.tipo}</td>
+                            <td class="py-3 px-4 text-right font-extrabold text-slate-900 text-xs">${formatMXN(g.monto)}</td>
+                            <td class="py-3 px-4 text-center"><button type="button" onclick="eliminarGasto('${g.id}')" class="p-1 text-slate-400 hover:text-red-600">✕</button></td>
+                        </tr>
+                    `;
+                }).join('');
 
-            tbody.innerHTML = filtrados.map(g => {
-                const badgeCentro = g.centro === 'Engorde' ? 'bg-amber-100 text-amber-800'
-                                  : g.centro === 'Pie de Cría' ? 'bg-forest-100 text-forest-900'
-                                  : 'bg-slate-100 text-slate-700';
-                const badgeTipo = g.tipo === 'Inversión' ? 'bg-blue-100 text-blue-800' : 'bg-slate-100 text-slate-600';
+            renderRentabilidadLotes();
+            renderTrazabilidadLote();
+        };
+
+        window.renderRentabilidadLotes = function() {
+            const tbody = document.getElementById('rentabilidad-lotes-tbody');
+            if (!tbody) return;
+
+            const precioVentaKg = Number(document.getElementById('rent-precio-venta')?.value) || 54;
+            const unidades = obtenerUnidadesProductivas();
+
+            tbody.innerHTML = unidades.map(u => {
+                const costos = calcularGastoConProrrateo(u.nombre, u.cabezas, unidades);
+                const puntoEquilibrio = u.biomasaKg > 0 ? (costos.total / u.biomasaKg) : 0;
+                const valorVentaEst = u.biomasaKg * precioVentaKg;
+                const utilidad = valorVentaEst - costos.total;
+                const esRentable = utilidad >= 0;
 
                 return `
                     <tr class="hover:bg-slate-50">
-                        <td class="py-3 px-4 text-xs font-mono text-slate-600">${g.fecha}</td>
-                        <td class="py-3 px-4">
-                            <div class="font-semibold text-slate-900 text-xs">${g.concepto}</div>
-                            ${g.notas ? `<div class="text-[11px] text-slate-400">${g.notas}</div>` : ''}
+                        <td class="py-3 px-4 font-bold text-slate-900">${u.nombre}</td>
+                        <td class="py-3 px-4 text-center font-semibold">${u.cabezas}</td>
+                        <td class="py-3 px-4 text-right font-mono">${u.biomasaKg.toLocaleString('es-MX')} kg</td>
+                        <td class="py-3 px-4 text-right">
+                            <div class="font-bold text-slate-900">${formatMXN(costos.total)}</div>
+                            ${costos.prorrateo > 0 ? `<div class="text-[10px] text-purple-600">Dir: ${formatMXN(costos.directo)} + Gral: ${formatMXN(costos.prorrateo)}</div>` : ''}
                         </td>
-                        <td class="py-3 px-4"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${badgeCentro}">${g.centro}</span></td>
-                        <td class="py-3 px-4 text-xs text-slate-600">${g.categoria}</td>
-                        <td class="py-3 px-4"><span class="px-2 py-0.5 rounded-md text-[11px] font-semibold ${badgeTipo}">${g.tipo}</span></td>
-                        <td class="py-3 px-4 text-right font-extrabold text-slate-900 text-xs">${formatMXN(g.monto)}</td>
+                        <td class="py-3 px-4 text-right font-mono text-slate-600">$${puntoEquilibrio.toFixed(2)} / kg</td>
+                        <td class="py-3 px-4 text-right font-semibold text-blue-800">${formatMXN(valorVentaEst)}</td>
+                        <td class="py-3 px-4 text-right font-extrabold ${esRentable ? 'text-emerald-700' : 'text-red-600'}">
+                            ${esRentable ? '+' : ''}${formatMXN(utilidad)}
+                        </td>
                         <td class="py-3 px-4 text-center">
-                            <button type="button" onclick="eliminarGasto('${g.id}')" class="p-1 text-slate-400 hover:text-red-600" title="Eliminar">✕</button>
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${esRentable ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}">
+                                ${esRentable ? 'Rentable' : 'En Pérdida'}
+                            </span>
                         </td>
                     </tr>
                 `;
             }).join('');
-
-            if (typeof lucide !== 'undefined') lucide.createIcons();
         };
 
         window.calcularPuntoEquilibrio = function() {
@@ -6252,10 +6420,7 @@
 
             const costoKgProducido = kilosProducidosTot > 0 ? (costoOperativo / kilosProducidosTot) : 0;
             const precioEquilibrio = kilosTotalesVenta > 0 ? (costoTotalCiclo / kilosTotalesVenta) : 0;
-
-            // Referencia de venta a $54/kg en pie
-            const ingresoEstimado = kilosTotalesVenta * 54;
-            const utilidadEstimada = ingresoEstimado - costoTotalCiclo;
+            const utilidadEstimada = (kilosTotalesVenta * 54) - costoTotalCiclo;
 
             document.getElementById('pe-res-kilos').textContent = `${kilosProducidosTot.toLocaleString('es-MX')} kg`;
             document.getElementById('pe-res-kilos-cab').textContent = `+${gananciaPorCab} kg / cabeza`;
@@ -6269,13 +6434,8 @@
         };
 
         window.cargarGastosEngordeAlSimulador = function() {
-            const compra = gastosData
-                .filter(g => g.centro === 'Engorde' && g.categoria === 'Compra de Ganado')
-                .reduce((acc, g) => acc + Number(g.monto || 0), 0);
-            const operativo = gastosData
-                .filter(g => g.centro === 'Engorde' && g.categoria !== 'Compra de Ganado')
-                .reduce((acc, g) => acc + Number(g.monto || 0), 0);
-
+            const compra = gastosData.filter(g => g.centro !== 'Pie de Cría' && g.centro !== 'General' && g.categoria === 'Compra de Ganado').reduce((acc, g) => acc + Number(g.monto || 0), 0);
+            const operativo = gastosData.filter(g => g.centro !== 'Pie de Cría' && g.centro !== 'General' && g.categoria !== 'Compra de Ganado').reduce((acc, g) => acc + Number(g.monto || 0), 0);
             document.getElementById('pe-costo-ganado').value = compra;
             document.getElementById('pe-costo-operativo').value = operativo;
             calcularPuntoEquilibrio();
@@ -6283,17 +6443,13 @@
 
         window.abrirModalNuevoGasto = function() {
             document.getElementById('new-gas-fecha').value = new Date().toISOString().split('T')[0];
-            const modal = document.getElementById('modal-nuevo-gasto');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
+            const m = document.getElementById('modal-nuevo-gasto');
+            m.classList.remove('hidden'); m.classList.add('flex');
         };
-
         window.cerrarModalGasto = function() {
-            const modal = document.getElementById('modal-nuevo-gasto');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
+            const m = document.getElementById('modal-nuevo-gasto');
+            m.classList.add('hidden'); m.classList.remove('flex');
         };
-
         window.guardarNuevoGasto = function(e) {
             e.preventDefault();
             const nuevo = {
@@ -6307,98 +6463,19 @@
                 notas: document.getElementById('new-gas-notas').value.trim()
             };
             gastosData.push(nuevo);
-            saveGastosStorage();
+            saveGastosStorage(nuevo);
             renderGastosTable();
             e.target.reset();
             cerrarModalGasto();
         };
-
         window.eliminarGasto = function(id) {
             gastosData = gastosData.filter(g => g.id !== id);
-            saveGastosStorage();
+            localStorage.setItem('ganadopro_gastos', JSON.stringify(gastosData));
+            deleteDocFirestore('ganadopro_gastos', id);
             renderGastosTable();
         };
 
-        window.exportarGastosCSV = function() {
-            const headers = ['Fecha', 'Concepto', 'Centro de Costo', 'Tipo', 'Categoria', 'Monto', 'Notas'];
-            const rows = gastosData.map(g => [
-                g.fecha,
-                `"${(g.concepto || '').replace(/"/g, '""')}"`,
-                g.centro,
-                g.tipo,
-                g.categoria,
-                g.monto,
-                `"${(g.notas || '').replace(/"/g, '""')}"`
-            ]);
-            const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
-            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `GanadoPro_Gastos_${new Date().toISOString().split('T')[0]}.csv`;
-            a.click();
-        };
-
-        document.addEventListener('DOMContentLoaded', () => {
-            renderGastosTable();
-            calcularPuntoEquilibrio();
-        });
-    </script>
-    <!-- MOTOR DE INTERCONEXIÓN: DIETAS <-> LOTES <-> RENTABILIDAD -->
-    <script>
-        const DEFAULT_HISTORIAL_DIETAS_LOTE = {
-            'Corral 1 - Engorda Norte': [
-                { id: 'HD-1', fecha: '2026-10-01', etapa: 'Adaptación / Recepción', dieta: 'Dieta Recepción Fibra Alta (13% PC)', pesoCambio: 290, costoDia: 46.50, motivo: 'Ingreso a corral, prevención de estrés y timpanismo' },
-                { id: 'HD-2', fecha: '2026-10-25', etapa: 'Desarrollo / Crecimiento', dieta: 'Dieta Desarrollo Energética + Implantes (14.5% PC)', pesoCambio: 332, costoDia: 57.80, motivo: 'Buena respuesta en consumo; incremento de grano al 55%' }
-            ],
-            'Corral 2 - Finalización': [
-                { id: 'HD-3', fecha: '2026-09-10', etapa: 'Desarrollo / Crecimiento', dieta: 'Dieta Desarrollo Base Maíz', pesoCambio: 360, costoDia: 55.00, motivo: 'Etapa intermedia' },
-                { id: 'HD-4', fecha: '2026-11-01', etapa: 'Finalización / Engorda', dieta: 'Dieta Finalización Alta Energía (13.5% PC)', pesoCambio: 445, costoDia: 66.20, motivo: 'Recta final para marmoleo y cierre de peso a 540 kg' }
-            ]
-        };
-
-        let historialDietasPorLote = JSON.parse(localStorage.getItem('ganadopro_hist_dietas_lote')) || DEFAULT_HISTORIAL_DIETAS_LOTE;
-
-        function saveHistDietasLote() {
-            localStorage.setItem('ganadopro_hist_dietas_lote', JSON.stringify(historialDietasPorLote));
-        }
-
-        // Detecta dinámicamente los lotes renderizados en el DOM o usa los base
-        function obtenerLotesActivosSistema() {
-            const cards = document.querySelectorAll('#inv-lotes-grid h4, #inv-lotes-grid h3');
-            let lotesDetectados = [];
-            cards.forEach(el => {
-                const txt = el.textContent.trim();
-                if (txt && !lotesDetectados.includes(txt)) lotesDetectados.push(txt);
-            });
-            if (lotesDetectados.length === 0) {
-                lotesDetectados = ['Corral 1 - Engorda Norte', 'Corral 2 - Finalización'];
-            }
-            return lotesDetectados;
-        }
-
-        function sincronizarSelectoresLotes() {
-            const lotes = obtenerLotesActivosSistema();
-            const selTraza = document.getElementById('traza-lote-select');
-            const selGasto = document.getElementById('new-gas-centro');
-
-            if (selTraza) {
-                const actual = selTraza.value;
-                selTraza.innerHTML = lotes.map(l => `<option value="${l}">${l}</option>`).join('');
-                if (lotes.includes(actual)) selTraza.value = actual;
-            }
-
-            if (selGasto) {
-                const opciones = [
-                    ...lotes.map(l => `<option value="${l}">Lote: ${l}</option>`),
-                    `<option value="Engorde">Engorde (General todos los lotes)</option>`,
-                    `<option value="Pie de Cría">Ganado Pie de Cría (Hato)</option>`,
-                    `<option value="General">General / Infraestructura</option>`
-                ];
-                selGasto.innerHTML = opciones.join('');
-            }
-        }
-
+        // 7. TRAZABILIDAD DE DIETAS Y CIERRE / LIQUIDACIÓN DE CICLO
         window.renderTrazabilidadLote = function() {
             const sel = document.getElementById('traza-lote-select');
             const timeline = document.getElementById('traza-dietas-timeline');
@@ -6409,76 +6486,51 @@
             const lote = sel.value;
             const registros = (historialDietasPorLote[lote] || []).slice().sort((a, b) => new Date(a.fecha) - new Date(b.fecha));
 
-            if (registros.length === 0) {
-                timeline.innerHTML = `<p class="text-xs text-slate-400 py-3">Aún no hay cambios de dieta registrados para <strong>${lote}</strong>.</p>`;
-            } else {
-                timeline.innerHTML = registros.map((r, idx) => {
-                    const badgeColor = r.etapa.includes('Finalización') ? 'bg-forest-900 text-white'
-                                     : r.etapa.includes('Desarrollo') ? 'bg-emerald-100 text-emerald-800'
-                                     : 'bg-amber-100 text-amber-800';
-                    return `
-                        <div class="bg-white rounded-xl p-3 border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                            <div class="space-y-1">
-                                <div class="flex flex-wrap items-center gap-2">
-                                    <span class="text-[11px] font-mono font-bold text-slate-500">${r.fecha}</span>
-                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeColor}">${r.etapa}</span>
-                                    ${r.pesoCambio ? `<span class="text-[11px] font-semibold text-slate-600">• Peso: ${r.pesoCambio} kg</span>` : ''}
-                                </div>
-                                <div class="font-bold text-slate-900 text-xs">${r.dieta}</div>
-                                ${r.motivo ? `<p class="text-[11px] text-slate-500">${r.motivo}</p>` : ''}
+            timeline.innerHTML = registros.length === 0
+                ? `<p class="text-xs text-slate-400 py-3">Sin cambios de dieta registrados para <strong>${lote}</strong>.</p>`
+                : registros.map(r => `
+                    <div class="bg-white rounded-xl p-3 border border-slate-200/80 flex justify-between items-center gap-2">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-[11px] font-mono font-bold text-slate-500">${r.fecha}</span>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">${r.etapa}</span>
                             </div>
-                            <div class="text-right shrink-0">
-                                ${r.costoDia ? `<span class="block text-xs font-extrabold text-forest-800">$${Number(r.costoDia).toFixed(2)}/cab/d</span>` : ''}
-                                <button type="button" onclick="eliminarRegistroDietaLote('${lote}', '${r.id}')" class="text-[10px] text-slate-400 hover:text-red-600 mt-1">Eliminar</button>
-                            </div>
+                            <div class="font-bold text-slate-900 text-xs mt-1">${r.dieta}</div>
+                            ${r.motivo ? `<p class="text-[11px] text-slate-500">${r.motivo}</p>` : ''}
                         </div>
-                    `;
-                }).join('');
-            }
-
-            // Gastos imputados directamente a este lote
-            const allGastos = (typeof gastosData !== 'undefined') ? gastosData : (JSON.parse(localStorage.getItem('ganadopro_gastos')) || []);
-            const gastosLote = allGastos.filter(g => g.centro === lote);
-            const suma = gastosLote.reduce((acc, g) => acc + Number(g.monto || 0), 0);
-
-            if (gastosLote.length === 0) {
-                gastosList.innerHTML = `<p class="text-slate-400 py-2">Sin gastos directos asignados a este lote.</p>`;
-            } else {
-                gastosList.innerHTML = gastosLote.map(g => `
-                    <div class="flex justify-between items-center py-1 border-b border-slate-100">
-                        <span class="text-slate-700 truncate pr-2" title="${g.concepto}">${g.concepto}</span>
-                        <span class="font-bold text-slate-900 shrink-0">$${Number(g.monto).toLocaleString('es-MX')}</span>
+                        <button type="button" onclick="eliminarRegistroDietaLote('${lote}', '${r.id}')" class="text-[10px] text-slate-400 hover:text-red-600">Eliminar</button>
                     </div>
                 `).join('');
-            }
-            gastosTotalEl.textContent = '$' + suma.toLocaleString('es-MX');
+
+            const unidades = obtenerUnidadesProductivas();
+            const unitObj = unidades.find(u => u.nombre === lote) || { cabezas: 1 };
+            const costos = calcularGastoConProrrateo(lote, unitObj.cabezas, unidades);
+
+            const gastosLote = gastosData.filter(g => g.centro === lote);
+            gastosList.innerHTML = gastosLote.map(g => `
+                <div class="flex justify-between py-1 border-b border-slate-100">
+                    <span class="text-slate-700 truncate pr-2">${g.concepto}</span>
+                    <span class="font-bold text-slate-900">${formatMXN(g.monto)}</span>
+                </div>
+            `).join('') + (costos.prorrateo > 0 ? `<div class="flex justify-between py-1 text-purple-700 font-semibold"><span>+ Prorrateo Gastos Generales</span><span>${formatMXN(costos.prorrateo)}</span></div>` : '');
+
+            gastosTotalEl.textContent = formatMXN(costos.total);
         };
 
         window.abrirModalCambioDietaLote = function() {
-            const lote = document.getElementById('traza-lote-select').value;
-            document.getElementById('cd-lote-nombre').value = lote;
+            document.getElementById('cd-lote-nombre').value = document.getElementById('traza-lote-select').value;
             document.getElementById('cd-fecha').value = new Date().toISOString().split('T')[0];
-            // Si hay una última dieta calculada en el Solver, sugerir su nombre automáticamente
-            if (typeof lastSolution !== 'undefined' && lastSolution) {
-                document.getElementById('cd-dieta-nombre').value = `Fórmula Solver (${Number(lastSolution.totalPC || 0).toFixed(1)}% PC - $${Number(lastSolution.costoKgBH || 0).toFixed(2)}/kg)`;
-                document.getElementById('cd-costo-dia').value = Number(lastSolution.costoDiarioAnimal || 0).toFixed(2);
-            }
             const m = document.getElementById('modal-cambio-dieta-lote');
-            m.classList.remove('hidden');
-            m.classList.add('flex');
+            m.classList.remove('hidden'); m.classList.add('flex');
         };
-
         window.cerrarModalCambioDieta = function() {
             const m = document.getElementById('modal-cambio-dieta-lote');
-            m.classList.add('hidden');
-            m.classList.remove('flex');
+            m.classList.add('hidden'); m.classList.remove('flex');
         };
-
         window.guardarCambioDietaLote = function(e) {
             e.preventDefault();
             const lote = document.getElementById('cd-lote-nombre').value;
             if (!historialDietasPorLote[lote]) historialDietasPorLote[lote] = [];
-
             historialDietasPorLote[lote].push({
                 id: 'HD-' + Date.now(),
                 fecha: document.getElementById('cd-fecha').value,
@@ -6488,80 +6540,106 @@
                 costoDia: Number(document.getElementById('cd-costo-dia').value) || null,
                 motivo: document.getElementById('cd-motivo').value.trim()
             });
-
-            saveHistDietasLote();
+            localStorage.setItem('ganadopro_hist_dietas_lote', JSON.stringify(historialDietasPorLote));
             renderTrazabilidadLote();
             e.target.reset();
             cerrarModalCambioDieta();
         };
-
         window.eliminarRegistroDietaLote = function(lote, id) {
-            if (!historialDietasPorLote[lote]) return;
-            historialDietasPorLote[lote] = historialDietasPorLote[lote].filter(r => r.id !== id);
-            saveHistDietasLote();
+            historialDietasPorLote[lote] = (historialDietasPorLote[lote] || []).filter(r => r.id !== id);
+            localStorage.setItem('ganadopro_hist_dietas_lote', JSON.stringify(historialDietasPorLote));
             renderTrazabilidadLote();
         };
 
-        // CONSOLIDADO DE RENTABILIDAD EN MÓDULO DE GASTOS
-        window.renderRentabilidadLotes = function() {
-            const tbody = document.getElementById('rentabilidad-lotes-tbody');
+        // MODAL Y CÁLCULO DE CIERRE / LIQUIDACIÓN DE LOTE
+        window.abrirModalCerrarLote = function() {
+            const unidades = obtenerUnidadesProductivas().filter(u => u.tipo === 'Engorde');
+            const sel = document.getElementById('cl-lote');
+            sel.innerHTML = unidades.map(u => `<option value="${u.nombre}">${u.nombre}</option>`).join('');
+            document.getElementById('cl-fecha').value = new Date().toISOString().split('T')[0];
+            precargarDatosCierreLote();
+            const m = document.getElementById('modal-cerrar-lote');
+            m.classList.remove('hidden'); m.classList.add('flex');
+        };
+        window.cerrarModalCerrarLote = function() {
+            const m = document.getElementById('modal-cerrar-lote');
+            m.classList.add('hidden'); m.classList.remove('flex');
+        };
+        window.precargarDatosCierreLote = function() {
+            const loteNombre = document.getElementById('cl-lote').value;
+            const unidades = obtenerUnidadesProductivas();
+            const u = unidades.find(x => x.nombre === loteNombre) || { cabezas: 1, pesoIni: 300, pesoAct: 500 };
+            const costos = calcularGastoConProrrateo(loteNombre, u.cabezas, unidades);
+
+            document.getElementById('cl-cabezas').value = u.cabezas;
+            document.getElementById('cl-pesoini').value = u.pesoIni;
+            document.getElementById('cl-pesofin').value = u.pesoAct;
+            document.getElementById('cl-gastos-totales-lbl').textContent = formatMXN(costos.total);
+            document.getElementById('cl-gastos-totales-val').value = costos.total;
+        };
+        window.guardarCierreCicloLote = function(e) {
+            e.preventDefault();
+            const cabezas = Number(document.getElementById('cl-cabezas').value) || 1;
+            const dias = Number(document.getElementById('cl-dias').value) || 1;
+            const pesoIni = Number(document.getElementById('cl-pesoini').value) || 0;
+            const pesoFin = Number(document.getElementById('cl-pesofin').value) || 0;
+            const alimentoKg = Number(document.getElementById('cl-alimento-kg').value) || 0;
+            const precioVenta = Number(document.getElementById('cl-precio-venta').value) || 0;
+            const gastosTotales = Number(document.getElementById('cl-gastos-totales-val').value) || 0;
+
+            const gananciaCab = Math.max(0, pesoFin - pesoIni);
+            const kilosGanadosTot = gananciaCab * cabezas;
+            const gdpReal = (gananciaCab / dias).toFixed(2);
+            const conversion = (alimentoKg > 0 && kilosGanadosTot > 0) ? (alimentoKg / kilosGanadosTot).toFixed(2) : '—';
+            const costoKgProd = kilosGanadosTot > 0 ? (gastosTotales / kilosGanadosTot).toFixed(2) : 0;
+            const ingresoVenta = (pesoFin * cabezas) * precioVenta;
+            const utilidadNeta = ingresoVenta - gastosTotales;
+
+            const ciclo = {
+                id: 'CIC-' + Date.now(),
+                fecha: document.getElementById('cl-fecha').value,
+                lote: document.getElementById('cl-lote').value,
+                genetica: document.getElementById('cl-genetica').value.trim() || 'Estándar',
+                cabezas, dias, pesoIni, pesoFin, gdpReal, conversion, costoKgProd, utilidadNeta
+            };
+
+            ciclosCerradosData.push(ciclo);
+            localStorage.setItem('ganadopro_ciclos_cerrados', JSON.stringify(ciclosCerradosData));
+            syncDocFirestore('ganadopro_ciclos_cerrados', ciclo.id, ciclo);
+            renderCiclosCerrados();
+            cerrarModalCerrarLote();
+        };
+
+        window.renderCiclosCerrados = function() {
+            const tbody = document.getElementById('ciclos-cerrados-tbody');
             if (!tbody) return;
-
-            const precioVentaKg = Number(document.getElementById('rent-precio-venta')?.value) || 54;
-            const allGastos = (typeof gastosData !== 'undefined') ? gastosData : (JSON.parse(localStorage.getItem('ganadopro_gastos')) || []);
-
-            // Datos base de lotes (toma datos reales si están en pantalla o referencia inicial)
-            const resumenUnidades = [
-                { nombre: 'Corral 1 - Engorda Norte', cabezas: 2, biomasaKg: 772, tipo: 'Engorde' },
-                { nombre: 'Corral 2 - Finalización', cabezas: 1, biomasaKg: 482, tipo: 'Engorde' },
-                { nombre: 'Pie de Cría', cabezas: (typeof pieCriaData !== 'undefined' ? pieCriaData.length : 8), biomasaKg: 2450, tipo: 'Pie de Cría' }
-            ];
-
-            tbody.innerHTML = resumenUnidades.map(u => {
-                const gastoDirecto = allGastos
-                    .filter(g => g.centro === u.nombre || (u.nombre === 'Pie de Cría' && g.centro === 'Pie de Cría'))
-                    .reduce((acc, g) => acc + Number(g.monto || 0), 0);
-
-                const puntoEquilibrio = u.biomasaKg > 0 ? (gastoDirecto / u.biomasaKg) : 0;
-                const valorVentaEst = u.biomasaKg * precioVentaKg;
-                const utilidad = valorVentaEst - gastoDirecto;
-                const esRentable = utilidad >= 0;
-
+            if (ciclosCerradosData.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" class="py-4 text-center text-slate-400">Aún no hay ciclos liquidados. Usa "Cerrar / Vender Lote Activo" al finalizar una engorda.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = ciclosCerradosData.slice().reverse().map(c => {
+                const pos = Number(c.utilidadNeta) >= 0;
                 return `
                     <tr class="hover:bg-slate-50">
-                        <td class="py-3 px-4 font-bold text-slate-900">${u.nombre}</td>
-                        <td class="py-3 px-4 text-center font-semibold">${u.cabezas}</td>
-                        <td class="py-3 px-4 text-right font-mono">${u.biomasaKg.toLocaleString('es-MX')} kg</td>
-                        <td class="py-3 px-4 text-right font-bold text-slate-800">$${gastoDirecto.toLocaleString('es-MX')}</td>
-                        <td class="py-3 px-4 text-right font-mono text-slate-600">$${puntoEquilibrio.toFixed(2)} / kg</td>
-                        <td class="py-3 px-4 text-right font-semibold text-blue-800">$${valorVentaEst.toLocaleString('es-MX')}</td>
-                        <td class="py-3 px-4 text-right font-extrabold ${esRentable ? 'text-emerald-700' : 'text-red-600'}">
-                            ${esRentable ? '+' : ''}$${utilidad.toLocaleString('es-MX')}
-                        </td>
-                        <td class="py-3 px-4 text-center">
-                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${esRentable ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}">
-                                ${esRentable ? 'Rentable' : 'En Pérdida'}
-                            </span>
-                        </td>
+                        <td class="py-2.5 px-3 font-mono text-slate-600">${c.fecha}</td>
+                        <td class="py-2.5 px-3"><div class="font-bold text-slate-900">${c.lote}</div><div class="text-[10px] text-slate-500">${c.genetica}</div></td>
+                        <td class="py-2.5 px-3 text-center">${c.cabezas} cab • ${c.dias} d</td>
+                        <td class="py-2.5 px-3 text-right">${c.pesoIni} → <strong>${c.pesoFin} kg</strong></td>
+                        <td class="py-2.5 px-3 text-right font-bold text-emerald-700">${c.gdpReal} kg/d</td>
+                        <td class="py-2.5 px-3 text-right font-mono">${c.conversion !== '—' ? c.conversion + ' : 1' : '—'}</td>
+                        <td class="py-2.5 px-3 text-right font-semibold">$${Number(c.costoKgProd).toFixed(2)}</td>
+                        <td class="py-2.5 px-3 text-right font-extrabold ${pos ? 'text-emerald-700' : 'text-red-600'}">${pos ? '+' : ''}${formatMXN(c.utilidadNeta)}</td>
                     </tr>
                 `;
             }).join('');
         };
 
-        // Sobrescribir renderGastosTable para que actualice también la rentabilidad y trazabilidad
-        const _origRenderGastos = window.renderGastosTable;
-        window.renderGastosTable = function() {
-            if (typeof _origRenderGastos === 'function') _origRenderGastos();
-            renderRentabilidadLotes();
-            renderTrazabilidadLote();
-        };
-
         document.addEventListener('DOMContentLoaded', () => {
-            setTimeout(() => {
-                sincronizarSelectoresLotes();
-                renderTrazabilidadLote();
-                renderRentabilidadLotes();
-            }, 400);
+            renderPieCriaTable();
+            renderGastosTable();
+            calcularPuntoEquilibrio();
+            renderCiclosCerrados();
+            iniciarSincronizacionFirestore();
         });
     </script>
 </body>
