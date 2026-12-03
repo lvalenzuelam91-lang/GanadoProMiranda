@@ -4647,7 +4647,7 @@
             let csv = 'Cuadro,Franja,Area (m2),Ultima Salida,Dias Descanso,Estatus,Notas\n';
             pastoreoState.cuadros.forEach(c => {
                 const st = getCuadroStatus(c);
-                csv += `${c.id},"${c.franja}",1140,"${st.code === 'activo' ? 'En pastoreo' : c.fechaSalida}",${st.dias},"${st.label}","${(c.notas || '').replace(/"/g, '""')}"\n`;
+                csv += `${c.id},"${c.franja}",1140,"${st.code === 'activo' ? 'En pastoreo' : c.fechaSalida}",${st.dias},"${st.label}","${(c.notas || '').replace(/"/g, '"hidden"')}"\n`;
             });
             downloadCSVFile(csv, `GanadoPro_Pastoreo_46_Cuadros_${pastoreoState.fechaRef}.csv`);
         }
